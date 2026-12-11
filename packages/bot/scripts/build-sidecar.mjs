@@ -46,6 +46,13 @@ async function main() {
     private: true,
     type: 'module',
     dependencies: Object.fromEntries(external.map((name) => [name, pkg.dependencies[name]])),
+    // npm runs outside the pnpm workspace lockfile here. Mirror the security
+    // overrides for packages present in this desktop runtime dependency tree.
+    overrides: {
+      'css-select@5.2.2': { 'css-what': '8.1.0' },
+      esbuild: '0.28.2',
+      'file-type': '21.3.4',
+    },
   };
   await writeFile(path.join(sidecarOutDir, 'package.json'), JSON.stringify(sidecarPkg, null, 2) + '\n');
 
