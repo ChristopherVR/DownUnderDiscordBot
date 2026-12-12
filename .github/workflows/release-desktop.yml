@@ -4,54 +4,44 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to rebuild (e.g. v2.2.0)
+        required: true
+        type: string
+      platform:
+        description: Platform to rebuild
+        required: true
+        type: choice
+        options:
+          - ubuntu-22.04
+          - windows-2022
+          - macos-latest
+          - macos-15-intel
 
 permissions:
   contents: write
 
 jobs:
   build-tauri:
-    name: Build Tauri (${{ matrix.name }})
+    name: Build Tauri (${{ matrix.platform }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Keep native addon builds on Visual Studio 2022 for node-gyp 11.
-          - platform: windows-2022
-            name: windows-2022
-            args: ''
-          - platform: ubuntu-22.04
-            name: ubuntu-22.04
-            args: ''
-          # Split from a single universal-apple-darwin build: the bundled
-          # bot sidecar's native addons (better-sqlite3, mediaplex) and the
-          # sidecar Node binary itself aren't lipo'd by Tauri the way the
-          # main Rust binary is, so each Mac arch needs its own fully-native
-          # build (and its own DMG) rather than one universal one.
-          #
-          # Both jobs run on genuinely native hardware for their arch -
-          # macos-latest is Apple Silicon (arm64) by default, and
-          # macos-15-intel is GitHub's real x86_64 runner (macos-13 was the
-          # prior Intel image; it was fully retired Dec 2025 - see
-          # actions/runner-images#13045). This matters beyond just avoiding
-          # `--target` cross-compilation for the Rust shell: `npm install`
-          # inside build-sidecar.mjs fetches native addon prebuilds (and
-          # `rustc --print host-tuple` names the sidecar binary) based on
-          # the ACTUAL host running the job, not the --target flag, so
-          # cross-compiling this job on an arm64 runner would silently ship
-          # arm64 native addons mislabeled as x86_64.
-          - platform: macos-latest
-            name: macos-aarch64
-            args: --target aarch64-apple-darwin
-            rust_target: aarch64-apple-darwin
-          - platform: macos-15-intel
-            name: macos-x86_64
-            args: --target x86_64-apple-darwin
-            rust_target: x86_64-apple-darwin
+        # Build the sidecar and its native modules on each target architecture.
+        # Keep Windows on VS 2022 for node-gyp 11.
+        platform: ${{ fromJSON(inputs.platform && format('["{0}"]', inputs.platform) || '["windows-2022","ubuntu-22.04","macos-latest","macos-15-intel"]') }}
 
     runs-on: ${{ matrix.platform }}
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      RUST_TARGET: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin' || matrix.platform == 'macos-15-intel' && 'x86_64-apple-darwin' || '' }}
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
 
       - uses: pnpm/action-setup@v6
 
@@ -60,10 +50,13 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - name: Check release version
+        run: node -e "if ('v' + require('./packages/desktop/src-tauri/tauri.conf.json').version !== process.env.RELEASE_TAG) throw Error('Tag and app version differ')"
+
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.rust_target || '' }}
+          targets: ${{ env.RUST_TARGET }}
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
@@ -73,6 +66,8 @@ jobs:
       - name: Install system dependencies (Ubuntu)
         if: matrix.platform == 'ubuntu-22.04'
         run: |
+          # linuxdeploy's bundled strip can fail on newer system libraries.
+          echo "NO_STRIP=true" >> "$GITHUB_ENV"
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
@@ -93,9 +88,9 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: packages/desktop
-          tagName: ${{ github.ref_name }}
-          releaseName: 'Down Under Bot Desktop ${{ github.ref_name }}'
+          tagName: ${{ env.RELEASE_TAG }}
+          releaseName: 'Down Under Bot Desktop ${{ env.RELEASE_TAG }}'
           releaseBody: 'See the release notes for details.'
           releaseDraft: false
           prerelease: false
-          args: ${{ matrix.args }}
+          args: ${{ env.RUST_TARGET && format('--target {0}', env.RUST_TARGET) || runner.os == 'Linux' && '--verbose' || '' }}
