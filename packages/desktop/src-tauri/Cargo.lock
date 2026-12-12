@@ -628,7 +628,7 @@ dependencies = [
 
 [[package]]
 name = "discord-music-bot"
-version = "2.1.2"
+version = "2.2.0"
 dependencies = [
  "audiotags",
  "dirs 6.0.0",
