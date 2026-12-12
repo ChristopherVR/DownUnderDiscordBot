@@ -21,13 +21,14 @@ export default function ThemeSelector() {
         <label className="mb-2.5 block text-[11px] font-semibold uppercase tracking-wider text-t-faint">
           Appearance
         </label>
-        <div data-testid="settings-theme" className="grid grid-cols-3 gap-2">
+        <div data-testid="settings-theme" className="grid grid-cols-3 gap-1 sm:gap-2">
           {MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
             <button
               key={value}
+              aria-pressed={mode === value}
               onClick={() => setMode(value)}
               className={cn(
-                'flex flex-col items-center gap-2 rounded-xl border p-3.5 transition-all',
+                'flex flex-col items-center gap-2 rounded-xl border p-2 sm:p-3.5 transition-all',
                 mode === value
                   ? 'border-[var(--accent)]/40 bg-[var(--accent)]/[0.06]'
                   : 'border-[var(--glass-border)] bg-[var(--glass-bg)] hover:border-[var(--glass-hover-border)]',
@@ -51,15 +52,16 @@ export default function ThemeSelector() {
         <label className="mb-2.5 block text-[11px] font-semibold uppercase tracking-wider text-t-faint">
           Accent Color
         </label>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {ACCENT_THEMES.map((theme) => {
             const isActive = accent === theme.id;
             return (
               <button
                 key={theme.id}
+                aria-pressed={isActive}
                 onClick={() => setAccent(theme.id as AccentColor)}
                 className={cn(
-                  'group flex items-center gap-3 rounded-xl border p-3 transition-all',
+                  'group flex flex-wrap items-center gap-2 rounded-xl border p-2 sm:p-3 transition-all',
                   isActive
                     ? 'border-transparent'
                     : 'border-[var(--glass-border)] bg-[var(--glass-bg)] hover:border-[var(--glass-hover-border)]',

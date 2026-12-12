@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { initialAddress } from '@/lib/botAddress';
 import { api, setAuthToken as setApiAuthToken, setAuthFailureHandler } from '@/lib/api';
 import { wsService } from '@/lib/ws';
 import { clientKind, startOAuth, botProcess } from '@/platform';
@@ -513,8 +514,7 @@ export const useBotStore = create<BotStore>((set, get) => ({
 
   // Connection
   connection: {
-    host: 'localhost',
-    port: 3000,
+    ...initialAddress,
     connected: false,
     botOnline: false,
   },

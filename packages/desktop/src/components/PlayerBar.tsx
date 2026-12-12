@@ -103,14 +103,14 @@ export default function PlayerBar() {
   return (
     <div
       data-testid="player-bar"
-      className="fixed bottom-0 left-0 right-0 z-40 flex h-20 items-center px-4 backdrop-blur-2xl"
+      className="player-bar fixed bottom-0 left-0 right-0 z-40 flex h-[var(--player-height)] items-center gap-3 px-4 backdrop-blur-2xl"
       style={{
         borderTop: '1px solid var(--playerbar-border)',
         background: 'var(--playerbar-bg)',
       }}
     >
       {/* Track info + guild cycling */}
-      <div className="flex w-72 items-center gap-3">
+      <div className="track-info flex w-72 min-w-0 items-center gap-3">
         {(playbackMode === 'bot' || playbackMode === 'sync') && activeGuildCount > 1 && (
           <button
             onClick={() => cycleActivePlayer('prev')}
@@ -125,11 +125,11 @@ export default function PlayerBar() {
           <img
             src={player.currentTrack.thumbnail}
             alt=""
-            className="h-12 w-12 flex-shrink-0 rounded-lg object-cover shadow-lg"
+            className="track-art h-12 w-12 flex-shrink-0 rounded-lg object-cover shadow-lg"
           />
         ) : (
           <div
-            className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg"
+            className="track-art flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg"
             style={{ background: 'var(--glass-bg)' }}
           >
             {localPlaybackLoading ? (
@@ -203,10 +203,11 @@ export default function PlayerBar() {
       </div>
 
       {/* Center controls */}
-      <div className="flex flex-1 flex-col items-center gap-1.5">
-        <div className="flex items-center gap-5">
+      <div className="transport flex min-w-0 flex-1 flex-col items-center gap-1.5">
+        <div className="flex items-center gap-3 sm:gap-5">
           <button
             data-testid="player-shuffle"
+            aria-label="Shuffle"
             onClick={shuffleQueue}
             disabled={!canControl}
             className="text-t-faint transition-all hover:scale-110 hover:text-t-secondary disabled:opacity-30 disabled:hover:scale-100"
@@ -215,6 +216,7 @@ export default function PlayerBar() {
           </button>
           <button
             data-testid="player-prev"
+            aria-label="Previous track"
             onClick={playPrevious}
             disabled={!canControl}
             className={`transition-all hover:scale-110 disabled:opacity-30 disabled:hover:scale-100 ${
@@ -254,6 +256,7 @@ export default function PlayerBar() {
           </button>
           <button
             data-testid="player-skip"
+            aria-label="Next track"
             onClick={skip}
             disabled={!canControl}
             className={`transition-all hover:scale-110 disabled:opacity-30 disabled:hover:scale-100 ${
@@ -264,6 +267,7 @@ export default function PlayerBar() {
           </button>
           <button
             data-testid="player-loop"
+            aria-label="Repeat"
             onClick={nextLoop}
             disabled={!canControl}
             className={`transition-all hover:scale-110 disabled:opacity-30 disabled:hover:scale-100 ${
@@ -325,7 +329,7 @@ export default function PlayerBar() {
           min-w rather than a fixed width - the optional "To Bot" / video
           preview buttons can push this past 18rem, and a hard w-72 was
           clipping/overlapping the volume slider whenever they appeared. */}
-      <div className="flex min-w-72 shrink-0 items-center justify-end gap-2">
+      <div className="player-options flex min-w-72 shrink-0 items-center justify-end gap-2">
         {/* Audio mode switcher: Local / Bot / Sync */}
         <div
           className="flex items-center gap-0.5 rounded-lg p-0.5"
@@ -379,7 +383,7 @@ export default function PlayerBar() {
             title="Transfer current track to bot"
           >
             <Upload size={11} />
-            <span>To Bot</span>
+            <span className="hidden sm:inline">To Bot</span>
           </button>
         )}
 
@@ -398,6 +402,7 @@ export default function PlayerBar() {
 
         {/* Volume */}
         <button
+          aria-label={player.volume ? 'Mute' : 'Unmute'}
           onClick={() => setVolume(player.volume > 0 ? 0 : 50)}
           className="text-t-faint transition-colors hover:text-t-secondary"
         >
@@ -406,7 +411,7 @@ export default function PlayerBar() {
         {/* The visible track stays thin, but the invisible <input> gets a
             taller hit area (h-4 vs h-1) - at 4px tall it was nearly
             impossible to click/drag precisely. */}
-        <div className="group relative flex h-4 w-24 cursor-pointer items-center">
+        <div className="group relative flex h-4 w-16 lg:w-24 cursor-pointer items-center">
           <div className="h-1 w-full rounded-full" style={{ background: 'var(--glass-bg-md)' }}>
             <div
               className="h-full rounded-full transition-all"
@@ -418,6 +423,7 @@ export default function PlayerBar() {
           </div>
           <input
             data-testid="player-volume"
+            aria-label="Volume"
             type="range"
             min={0}
             max={100}

@@ -504,53 +504,31 @@ The `ThemeSelector` component supports three modes:
 - **Light** -- Light theme variant
 - **System** -- Follows OS preference
 
-Accent colors are configurable and applied via CSS variables.
+The default Dusk accent pairs a midnight background with lavender controls. Existing mode and accent choices are preserved. The Dusk illustration also appears on the project site.
 
-### Color Palette
+### Color palette
 
-**Tailwind colors** (`tailwind.config.cjs`):
+[Global styles](../packages/desktop/src/styles/globals.css) define the following dark mode defaults.
 
-| Token                 | Value     | Usage                                      |
-| --------------------- | --------- | ------------------------------------------ |
-| `spotify-green`       | `#1DB954` | Primary accent, active states, play button |
-| `spotify-green-light` | `#1ED760` | Hover state for green elements             |
-| `spotify-black`       | `#191414` | Deepest background                         |
-| `spotify-dark-gray`   | `#121212` | Main background                            |
-| `spotify-gray`        | `#282828` | Card backgrounds, muted elements           |
-| `spotify-light-gray`  | `#B3B3B3` | Secondary text                             |
-| `spotify-white`       | `#FFFFFF` | Primary text                               |
-
-**CSS variables** (`src/styles/globals.css`):
-
-| Variable             | Value     | Usage             |
-| -------------------- | --------- | ----------------- |
-| `--background`       | `#121212` | Page background   |
-| `--foreground`       | `#ffffff` | Primary text      |
-| `--muted`            | `#282828` | Muted backgrounds |
-| `--muted-foreground` | `#b3b3b3` | Secondary text    |
-| `--accent`           | `#1DB954` | Accent color      |
-| `--card`             | `#181818` | Card background   |
-| `--card-hover`       | `#282828` | Card hover state  |
-| `--border`           | `#333333` | Borders           |
+| Variable           | Value     | Usage                           |
+| ------------------ | --------- | ------------------------------- |
+| `--background`     | `#101021` | Page background                 |
+| `--surface`        | `#1a192e` | Cards and panels                |
+| `--foreground`     | `#faf7ff` | Primary text                    |
+| `--text-secondary` | `#d0cee5` | Secondary text                  |
+| `--accent`         | `#c5acff` | Dusk controls and active states |
 
 ### Typography
 
-- Primary font: Inter (with system-ui and sans-serif fallbacks)
-- Antialiased rendering enabled
+Space Grotesk is used for headings, Inter for body text and IBM Plex Mono for tabular numbers. Fonts are bundled locally.
 
-### Custom Scrollbar
+### Motion
 
-Styled WebKit scrollbar: 8px width, transparent track, `#555` thumb with `#777` hover.
+The vinyl scene plays a short animation on load. Reduced motion disables that animation and limits CSS and Framer Motion transitions.
 
-### Animations
+### GitHub Pages
 
-- `pulse-slow`: 3s pulse for loading states
-- `spin-slow`: 8s rotation for album art
-- `float`: Floating animation effect
-- `gradient-shift`: Background gradient animation
-- `glow-pulse`: Glow effect for active elements
-- `now-playing-bar`: Animated equalizer bars
-- Framer Motion page transitions (fade + slide)
+The Pages workflow builds with `--mode pages` and a repository-specific base path. Hash routes allow refreshing dashboard screens on the static host. The connection form remembers a host and port for REST and WebSocket requests. Localhost and 127.0.0.1 use HTTP, while remote hosts use HTTPS. Other browser builds use the same origin as the UI, including the Vite development proxy.
 
 ---
 

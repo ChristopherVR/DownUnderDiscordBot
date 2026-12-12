@@ -25,9 +25,13 @@ import {
   Users,
   WifiOff,
   Zap,
-  CheckCircle2,
-  Circle,
+  ArrowUpRight,
+  Search,
 } from 'lucide-react';
+import { setApiBaseUrl } from '@/lib/api';
+import { isPages, rememberAddress } from '@/lib/botAddress';
+import { openExternal, platform } from '@/platform';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
 // ---------------------------------------------------------------------------
@@ -50,7 +54,7 @@ function StatCard({
   pulse?: boolean;
 }) {
   return (
-    <div className="relative flex flex-col gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5 backdrop-blur-md transition-colors hover:border-white/[0.1]">
+    <div className="flex flex-col gap-1 rounded-2xl border bg-[var(--surface)] p-3 sm:p-4">
       <div className="flex items-center gap-2">
         <div className="relative">
           <Icon size={16} className={color} />
@@ -58,9 +62,9 @@ function StatCard({
             <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-spotify-green animate-pulse" />
           )}
         </div>
-        <span className="text-[11px] font-medium uppercase tracking-wider text-t-faint">{label}</span>
+        <span className="text-xs sm:text-sm font-medium text-t-secondary">{label}</span>
       </div>
-      <p className="text-2xl font-bold tracking-tight text-t-primary">{value}</p>
+      <p className="font-display text-3xl font-bold tracking-tight text-t-primary">{value}</p>
       {sub && <p className="text-[11px] text-t-faint">{sub}</p>}
     </div>
   );
@@ -140,7 +144,7 @@ function InstanceCard({
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex flex-col gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 backdrop-blur-md transition-colors hover:border-white/[0.1]"
+      className="flex flex-col gap-3 rounded-2xl border border-white/[0.06] bg-[var(--surface)] p-4 transition-colors hover:border-white/[0.1]"
     >
       {/* Instance header */}
       <div className="flex items-center gap-3">
@@ -149,7 +153,7 @@ function InstanceCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className="truncate text-[13px] font-semibold text-t-primary">{instance.hostname ?? shortId}</p>
+            <p className="truncate text-sm font-semibold text-t-primary">{instance.hostname ?? shortId}</p>
             {isThisInstance && (
               <span className="shrink-0 rounded bg-spotify-green/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-spotify-green">
                 This
@@ -198,7 +202,7 @@ function InstanceCard({
       )}
 
       {/* Footer meta + ping + force-stop */}
-      <div className="flex items-center justify-between px-1">
+      <div className="flex flex-wrap gap-2 items-center justify-between px-1">
         <div className="flex items-center gap-4 text-[11px] text-t-faint">
           {instance.uptimeSeconds != null && (
             <span className="flex items-center gap-1">
@@ -301,14 +305,16 @@ function GuildCard({
   const { player } = guild;
 
   return (
-    <motion.div
+    <motion.button
+      type="button"
+      aria-pressed={isSelected}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       onClick={onSelect}
-      className={`flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 backdrop-blur-md transition-colors ${
+      className={`flex cursor-pointer flex-col text-left gap-3 rounded-2xl border p-4 backdrop-blur-md transition-colors ${
         isSelected
           ? 'border-spotify-green/30 bg-spotify-green/[0.04] ring-1 ring-spotify-green/10'
-          : 'border-white/[0.06] bg-white/[0.02] hover:border-white/[0.1]'
+          : 'border-white/[0.06] bg-[var(--surface)] hover:border-white/[0.1]'
       }`}
     >
       {/* Guild header */}
@@ -382,71 +388,7 @@ function GuildCard({
           {player.queueSize} in queue
         </span>
       </div>
-    </motion.div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Setup step row
-// ---------------------------------------------------------------------------
-
-function SetupStep({
-  number,
-  title,
-  description,
-  done,
-  active,
-  children,
-}: {
-  number: number;
-  title: string;
-  description: string;
-  done: boolean;
-  active: boolean;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div
-      className={`rounded-xl border p-4 transition-colors ${
-        done
-          ? 'border-spotify-green/20 bg-spotify-green/[0.03]'
-          : active
-            ? ''
-            : 'border-white/[0.04] bg-white/[0.01] opacity-40'
-      }`}
-      style={
-        active && !done
-          ? {
-              borderColor: 'color-mix(in srgb, var(--accent) 30%, transparent)',
-              background: 'color-mix(in srgb, var(--accent) 5%, transparent)',
-            }
-          : undefined
-      }
-    >
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5">
-          {done ? (
-            <CheckCircle2 size={18} className="text-spotify-green" />
-          ) : active ? (
-            <Circle size={18} style={{ color: 'var(--accent)' }} />
-          ) : (
-            <Circle size={18} className="text-t-ghost" />
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-t-faint">Step {number}</span>
-          </div>
-          <p
-            className={`text-[13px] font-semibold ${done ? 'text-t-tertiary' : active ? 'text-t-primary' : 'text-t-faint'}`}
-          >
-            {title}
-          </p>
-          <p className="text-[11px] text-t-faint">{description}</p>
-          {children}
-        </div>
-      </div>
-    </div>
+    </motion.button>
   );
 }
 
@@ -458,6 +400,8 @@ export default function DashboardPage() {
   const connected = useBotStore((s) => s.connection.connected);
   const connection = useBotStore((s) => s.connection);
   const player = useBotStore((s) => s.player);
+  const pause = useBotStore((s) => s.pause);
+  const resume = useBotStore((s) => s.resume);
   const dashboard = useBotStore((s) => s.dashboard);
   const dashboardLoading = useBotStore((s) => s.dashboardLoading);
   const fetchDashboard = useBotStore((s) => s.fetchDashboard);
@@ -508,149 +452,112 @@ export default function DashboardPage() {
     return () => clearInterval(interval);
   }, [connected, fetchDashboard]);
 
-  // ---- Determine setup progress ----
-  const stepAuth = !!botUser;
-  const stepConnected = connected;
-
-  // ---- Not fully connected - show inline setup ----
   if (!connected) {
     return (
-      <div className="flex flex-col gap-6">
-        {/* Header */}
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-white">Dashboard</h1>
-          <p className="mt-0.5 text-[13px] text-t-faint">Connect to your bot to see real-time status and controls</p>
+      <section className="mx-auto mt-[5vh] max-w-[760px] overflow-hidden rounded-3xl border bg-[var(--surface)] shadow-lg">
+        <div className="scenery flex min-h-48 flex-col justify-center gap-3 p-6 sm:min-h-60 sm:p-10">
+          <h1>{botUser ? 'Connecting...' : 'Connect your bot'}</h1>
+          <p className="max-w-[32ch] text-sm leading-relaxed text-[#ded9f4] sm:max-w-[46%]">
+            {botUser
+              ? 'Waiting for live updates from your bot.'
+              : 'Bring your Discord servers, playlists and queue into one dashboard.'}
+          </p>
         </div>
-
-        {/* ---- Setup Steps Card ---- */}
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] p-6 backdrop-blur-md">
-          <div className="relative">
-            {/* Progress bar */}
-            <div className="mb-6 flex items-center gap-3">
-              <Bot size={20} className="text-purple-400" />
-              <h2 className="text-[15px] font-bold text-white">Bot Setup</h2>
-              <div className="ml-auto flex items-center gap-1.5">
-                {[stepAuth, stepConnected].map((done, i) => (
-                  <div
-                    key={i}
-                    className={`h-1.5 w-8 rounded-full transition-colors ${done ? 'bg-spotify-green' : 'bg-white/[0.08]'}`}
-                  />
-                ))}
-              </div>
+        {botUser ? (
+          <div className="flex flex-wrap items-center gap-4 p-6 sm:p-10" role="status">
+            <Loader2 className="animate-spin text-accent" size={20} />
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="truncate font-semibold">{botUser.username}</p>
+              <p className="truncate text-t-tertiary">
+                Authenticated · {connection.host}:{connection.port}
+              </p>
             </div>
-
-            {/* Step 1 - Authenticate */}
-            <div className="flex flex-col gap-4">
-              <SetupStep
-                number={1}
-                title="Authenticate with Bot"
-                description="Connect to your running bot instance"
-                done={stepAuth}
-                active={!stepAuth}
-              >
-                {!stepAuth && (
-                  <div className="mt-3 flex flex-col gap-3">
-                    {/* Server address fields */}
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1">
-                        <label className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-t-faint">
-                          Host
-                        </label>
-                        <input
-                          type="text"
-                          value={host}
-                          onChange={(e) => setHost(e.target.value)}
-                          placeholder="localhost"
-                          className="w-full rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-[12px] text-t-secondary placeholder-white/20 outline-none transition-colors focus:border-white/[0.15]"
-                          onBlur={() => setConnection(host, parseInt(port, 10) || 3000)}
-                        />
-                      </div>
-                      <div className="w-24">
-                        <label className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-t-faint">
-                          Port
-                        </label>
-                        <input
-                          type="text"
-                          value={port}
-                          onChange={(e) => setPort(e.target.value)}
-                          placeholder="3000"
-                          className="w-full rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-[12px] text-t-secondary placeholder-white/20 outline-none transition-colors focus:border-white/[0.15]"
-                          onBlur={() => setConnection(host, parseInt(port, 10) || 3000)}
-                        />
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => {
-                        setConnection(host, parseInt(port, 10) || 3000);
-                        connectToBot();
-                      }}
-                      disabled={botConnecting}
-                      className="flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-[13px] font-semibold shadow-lg transition-all disabled:opacity-50"
-                      style={{ background: 'var(--gradient-accent)', color: 'var(--btn-primary-fg)' }}
-                    >
-                      {botConnecting ? <Loader2 size={15} className="animate-spin" /> : <LogIn size={15} />}
-                      {botConnecting ? 'Connecting...' : 'Connect to Bot'}
-                    </button>
-
-                    {botError && <p className="text-[12px] text-red-400/80">{botError}</p>}
-
-                    <p className="text-[11px] text-t-faint">Make sure the bot server is running at the address above</p>
-                  </div>
-                )}
-              </SetupStep>
-
-              {/* Step 2 - Live Connection */}
-              <SetupStep
-                number={2}
-                title="Live Connection"
-                description="Real-time data streaming from your bot across all servers"
-                done={stepConnected}
-                active={stepAuth && !stepConnected}
-              >
-                {stepAuth && !stepConnected && (
-                  <div className="mt-3 flex items-center gap-3">
-                    <Loader2 size={14} className="animate-spin text-t-faint" />
-                    <span className="text-[12px] text-t-faint">
-                      Establishing connection to {connection.host}:{connection.port}...
-                    </span>
-                    <button
-                      onClick={() => {
-                        disconnectWs();
-                        setTimeout(() => connectWs(), 300);
-                      }}
-                      className="ml-auto rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px] font-medium text-t-tertiary transition-colors hover:border-white/[0.12] hover:text-t-secondary"
-                    >
-                      Retry
-                    </button>
-                  </div>
-                )}
-              </SetupStep>
-            </div>
+            <button
+              className="btn-glass"
+              onClick={() => {
+                disconnectWs();
+                setTimeout(connectWs, 300);
+              }}
+            >
+              Retry
+            </button>
           </div>
-        </div>
-
-        {/* Authenticated summary card */}
-        {stepAuth && (
-          <div className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 backdrop-blur-md">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-              <div className="flex items-center gap-2.5">
-                {botUser?.avatar ? (
-                  <img src={botUser.avatar} alt="" className="h-7 w-7 rounded-lg object-cover" />
-                ) : (
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.06]">
-                    <Bot size={13} className="text-t-faint" />
-                  </div>
-                )}
-                <div>
-                  <p className="text-[12px] font-semibold text-t-secondary">{botUser?.username}</p>
-                  <p className="text-[10px] text-spotify-green/60">Authenticated</p>
-                </div>
-              </div>
+        ) : (
+          <form
+            className="space-y-6 p-6 sm:p-10"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const hostname = host.trim().toLowerCase();
+              if (isPages) {
+                rememberAddress(hostname, Number(port));
+                setApiBaseUrl(hostname, Number(port));
+              }
+              setConnection(hostname, Number(port));
+              connectToBot();
+            }}
+          >
+            <div>
+              <h2 className="text-xl font-bold">Bot address</h2>
+              <p className="mt-1 text-sm leading-relaxed text-t-tertiary">
+                Use localhost if the bot is running on this computer.{isPages && ' Remote hosts use HTTPS.'}
+              </p>
             </div>
-          </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-3 text-sm sm:grid-cols-[1fr_7rem]">
+              <label>
+                Host
+                <input
+                  type="text"
+                  value={host}
+                  onChange={(e) => setHost(e.target.value)}
+                  placeholder="localhost"
+                  required
+                  pattern={isPages ? '[a-zA-Z0-9.\\-]+' : undefined}
+                  title="Enter a hostname or IP address without a protocol or port"
+                  className="input-glass mt-2 w-full"
+                />
+              </label>
+              <label>
+                Port
+                <input
+                  type="number"
+                  value={port}
+                  onChange={(e) => setPort(e.target.value)}
+                  placeholder="3000"
+                  min="1"
+                  max="65535"
+                  required
+                  className="input-glass mt-2 w-full"
+                />
+              </label>
+            </div>
+            {botError && (
+              <p role="alert" className="text-sm text-t-secondary">
+                <AlertTriangle size={16} className="mr-2 inline text-rose-400" />
+                {botError}. Check the address and make sure the bot is running.
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-4">
+              <button className="btn-primary disabled:opacity-50" disabled={botConnecting}>
+                {botConnecting ? <Loader2 size={16} className="animate-spin" /> : <LogIn size={16} />}
+                {botConnecting ? 'Connecting...' : 'Connect to Bot'}
+              </button>
+              {platform.canRunBotLocally ? (
+                <Link className="text-sm text-accent hover:underline" to="/settings">
+                  Set up a local bot
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="flex items-center gap-1 text-sm text-accent hover:underline"
+                  onClick={() => openExternal('https://github.com/ChristopherVR/DownUnderDiscordBot#quick-start')}
+                >
+                  Setup guide <ArrowUpRight size={15} />
+                </button>
+              )}
+            </div>
+          </form>
         )}
-      </div>
+      </section>
     );
   }
 
@@ -676,137 +583,79 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-t-primary">Dashboard</h1>
-          <p className="mt-0.5 text-[13px] text-t-faint">Real-time overview of your bot and connected servers</p>
-        </div>
-        <button
-          onClick={refresh}
-          disabled={dashboardLoading}
-          className="flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-4 py-2 text-[12px] font-medium text-t-tertiary transition-all hover:border-white/[0.12] hover:bg-white/[0.06] hover:text-t-secondary disabled:opacity-40"
-        >
-          <RefreshCw size={13} className={dashboardLoading ? 'animate-spin' : ''} />
-          Refresh
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-bold">Dashboard</h1>
+        <button onClick={refresh} disabled={dashboardLoading} className="btn-glass disabled:opacity-50">
+          <RefreshCw size={14} className={dashboardLoading ? 'animate-spin' : ''} /> Refresh
         </button>
       </div>
-
-      {/* ---- Active Session Context ---- */}
-      {botUser && (
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 backdrop-blur-md">
-          <div className="relative flex flex-wrap items-center gap-x-6 gap-y-2">
-            {/* Bot user */}
-            <div className="flex items-center gap-2.5">
-              {botUser.avatar ? (
-                <img src={botUser.avatar} alt="" className="h-7 w-7 rounded-lg object-cover" />
-              ) : (
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.06]">
-                  <Bot size={13} className="text-t-faint" />
-                </div>
-              )}
-              <div>
-                <p className="text-[12px] font-semibold text-t-secondary">{botUser.username}</p>
-                <p className="text-[10px] text-t-faint">Authenticated</p>
+      <section className="overflow-hidden rounded-2xl border bg-[var(--surface)]">
+        <div className="scenery flex min-h-48 flex-col justify-center gap-5 p-5 sm:px-8">
+          <div className="flex items-center gap-4">
+            {bot?.avatar ? (
+              <img src={bot.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover" />
+            ) : (
+              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#ffffff17] text-[#c5acff]">
+                <Bot size={28} />
               </div>
-            </div>
-
-            {/* Divider */}
-            <div className="hidden h-8 w-px bg-white/[0.06] sm:block" />
-
-            {/* Focused server */}
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.06]">
-                <Globe size={13} className="text-t-faint" />
+            )}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="truncate text-2xl font-bold">{bot?.username ?? 'Bot'}</h2>
+                {bot && (
+                  <span
+                    className={`flex items-center gap-1.5 text-xs font-semibold ${bot.online ? 'text-[#71e7c7]' : 'text-[#ff899d]'}`}
+                  >
+                    <span className="h-2 w-2 rounded-full bg-current" />
+                    {bot.online ? 'Online' : 'Offline'}
+                  </span>
+                )}
               </div>
-              <div>
-                <p className="text-[12px] font-semibold text-t-secondary">
-                  {dashboard?.bot.guildCount ?? 0} Server{(dashboard?.bot.guildCount ?? 0) !== 1 ? 's' : ''}
-                </p>
-                <p className="text-[10px] text-t-faint">Connected</p>
-              </div>
-            </div>
-
-            {/* Divider */}
-            <div className="hidden h-8 w-px bg-white/[0.06] sm:block" />
-
-            {/* Playback mode */}
-            <div className="flex items-center gap-2">
-              {playbackMode === 'local' ? (
-                <Monitor size={14} className="text-spotify-green" />
-              ) : playbackMode === 'sync' ? (
-                <Monitor size={14} className="text-amber-400" />
-              ) : (
-                <Radio size={14} className="text-purple-400" />
-              )}
-              <div>
-                <p className="text-[12px] font-semibold text-t-secondary">
-                  {playbackMode === 'local' ? 'Local' : playbackMode === 'sync' ? 'Sync' : 'Discord Bot'}
-                </p>
-                <p className="text-[10px] text-t-faint">Playback Mode</p>
-              </div>
-            </div>
-
-            {/* Divider */}
-            <div className="hidden h-8 w-px bg-white/[0.06] sm:block" />
-
-            {/* Connection status */}
-            <div className="flex items-center gap-2">
-              {connected ? (
-                <Zap size={14} className="text-spotify-green" />
-              ) : (
-                <WifiOff size={14} className="text-yellow-400/70" />
-              )}
-              <div>
-                <p className="text-[12px] font-semibold text-t-secondary">{connected ? 'Connected' : 'Disconnected'}</p>
-                <p className="text-[10px] text-t-faint">
-                  {connection.host}:{connection.port}
-                </p>
-              </div>
+              <p className="mt-1 text-xs text-[#d4cdea]">
+                {bot
+                  ? `Uptime ${formatUptime(bot.uptime)}${Number.isFinite(bot.ping) ? ` · Ping ${bot.ping}ms` : ''}`
+                  : 'Loading...'}
+              </p>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* ---- Bot Status Banner ---- */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5 backdrop-blur-md">
-        <div className="relative flex items-center gap-4">
-          {bot?.avatar ? (
-            <img
-              src={bot.avatar}
-              alt={bot.username ?? ''}
-              className="h-14 w-14 rounded-2xl object-cover shadow-lg shadow-black/40"
-            />
-          ) : (
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.06]">
-              <Bot size={24} className="text-t-faint" />
-            </div>
-          )}
-          <div className="flex-1">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-t-primary">{bot?.username ?? 'Bot'}</h2>
-              {bot?.online ? (
-                <span className="flex items-center gap-1 rounded-full bg-spotify-green/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-spotify-green">
-                  <span className="h-1.5 w-1.5 rounded-full bg-spotify-green animate-pulse" />
-                  Online
-                </span>
-              ) : (
-                <span className="flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-red-400">
-                  Offline
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 text-[12px] text-t-faint">
-              {bot
-                ? `Uptime: ${formatUptime(bot.uptime)} · Ping: ${bot.ping}ms · ${bot.guildCount} server${bot.guildCount !== 1 ? 's' : ''}`
-                : 'Loading...'}
-            </p>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              to="/search"
+              className="inline-flex items-center gap-2 rounded-full bg-[#c5acff] px-4 py-2 text-sm font-semibold text-[#160f2c] hover:bg-[#dbcbff]"
+            >
+              <Search size={15} />
+              Find music
+            </Link>
+            <Link
+              to="/queue"
+              className="inline-flex items-center gap-2 rounded-full border border-[#ffffff42] bg-[#16152c] px-4 py-2 text-sm font-semibold hover:bg-[#292449]"
+            >
+              View queue
+            </Link>
           </div>
         </div>
-      </div>
+        {botUser && (
+          <div className="flex flex-wrap items-center gap-x-7 gap-y-3 px-6 py-4 text-xs text-t-tertiary">
+            <span className="inline-flex items-center gap-2">
+              <Zap size={15} className="text-accent" />
+              <span>Connected</span>
+              {connection.host}:{connection.port}
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Bot size={15} className="text-accent" />
+              <span>Authenticated</span>
+              {botUser.username}
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Radio size={15} className="text-accent" />
+              {playbackMode === 'bot' ? 'Discord' : playbackMode === 'sync' ? 'Sync' : 'Local'} playback
+            </span>
+          </div>
+        )}
+      </section>
 
       {/* ---- Quick Stats Grid  ---- */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard
           icon={Server}
           label="Servers"
@@ -816,7 +665,7 @@ export default function DashboardPage() {
         />
         <StatCard
           icon={Cpu}
-          label="Bot Instances"
+          label="Instances"
           value={instances?.health.onlineInstances ?? ' - '}
           sub={`${instances?.health.totalInstances ?? 0} total registered`}
           color="text-cyan-400"
@@ -824,7 +673,7 @@ export default function DashboardPage() {
         />
         <StatCard
           icon={Radio}
-          label="Playing Now"
+          label="Playing now"
           value={playingCount}
           sub={`${totalQueued} tracks queued`}
           color="text-spotify-green"
@@ -832,52 +681,20 @@ export default function DashboardPage() {
         />
         <StatCard
           icon={Users}
-          label="Total Members"
+          label="Members"
           value={guilds.reduce((acc, g) => acc + g.memberCount, 0).toLocaleString()}
           sub={`across ${guilds.length} server${guilds.length !== 1 ? 's' : ''}`}
           color="text-pink-400"
         />
       </div>
 
-      {/* ---- Bot Instances ---- */}
-      {instances && instances.list.length > 0 && (
-        <div>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[13px] font-semibold uppercase tracking-wider text-t-faint">Bot Instances</h2>
-            {instances.list.some((i) => i.heartbeatStatus === 'timeout' || i.heartbeatStatus === 'stale') && (
-              <button
-                onClick={clearStaleInstances}
-                className="flex items-center gap-1.5 rounded-lg bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-t-faint transition-colors hover:bg-red-500/10 hover:text-red-400"
-                title="Remove all timed-out and stale instances"
-              >
-                <Trash2 size={12} />
-                Clear Stale
-              </button>
-            )}
-          </div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {instances.list.map((inst) => (
-              <InstanceCard
-                key={inst.instanceId}
-                instance={inst}
-                isThisInstance={inst.instanceId === instances.thisInstanceId}
-                onForceStop={forceStopInstance}
-                onPing={handlePing}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* ---- Now Playing (from local WS player state) ---- */}
       {player.currentTrack && (
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5 backdrop-blur-md">
+        <div className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[var(--surface)] p-5 backdrop-blur-md">
           <div className="relative">
             <div className="mb-3 flex items-center gap-2">
               <Activity size={14} className="text-spotify-green" />
-              <span className="text-[11px] font-medium uppercase tracking-wider text-t-faint">
-                Now Playing - Current Guild
-              </span>
+              <span className="text-sm font-semibold text-t-secondary">Now playing</span>
             </div>
             <div className="flex items-center gap-4">
               {player.currentTrack.thumbnail ? (
@@ -908,36 +725,67 @@ export default function DashboardPage() {
                   </span>
                 </div>
               </div>
-              {player.isPlaying ? (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-spotify-green/10">
-                  <Play size={16} className="text-spotify-green" />
-                </div>
-              ) : (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400/10">
-                  <Pause size={16} className="text-yellow-400/60" />
-                </div>
-              )}
+              <button
+                type="button"
+                className="grid h-10 w-10 place-items-center rounded-full bg-[var(--nav-active-bg)] text-accent hover:scale-105"
+                title={player.isPlaying ? 'Pause track' : 'Resume track'}
+                onClick={() => (player.isPlaying ? pause() : resume())}
+              >
+                {player.isPlaying ? <Pause size={16} /> : <Play size={16} />}
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ---- Guild Players ---- */}
-      {guilds.length > 0 && (
-        <div>
-          <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-t-faint">Server Players</h2>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {guilds.map((guild) => (
-              <GuildCard
-                key={guild.guildId}
-                guild={guild}
-                isSelected={guild.guildId === focusedGuildId}
-                onSelect={() => focusGuild(guild.guildId === focusedGuildId ? null : guild.guildId)}
-              />
-            ))}
+      <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr))]">
+        {/* ---- Bot Instances ---- */}
+        {instances && instances.list.length > 0 && (
+          <div>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-t-primary">Bot instances</h2>
+              {instances.list.some((i) => i.heartbeatStatus === 'timeout' || i.heartbeatStatus === 'stale') && (
+                <button
+                  onClick={clearStaleInstances}
+                  className="flex items-center gap-1.5 rounded-lg bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-t-faint transition-colors hover:bg-red-500/10 hover:text-red-400"
+                  title="Remove all timed-out and stale instances"
+                >
+                  <Trash2 size={12} />
+                  Clear Stale
+                </button>
+              )}
+            </div>
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))]">
+              {instances.list.map((inst) => (
+                <InstanceCard
+                  key={inst.instanceId}
+                  instance={inst}
+                  isThisInstance={inst.instanceId === instances.thisInstanceId}
+                  onForceStop={forceStopInstance}
+                  onPing={handlePing}
+                />
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {/* ---- Guild Players ---- */}
+        {guilds.length > 0 && (
+          <div>
+            <h2 className="mb-3 text-xl font-semibold text-t-primary">Server players</h2>
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))]">
+              {guilds.map((guild) => (
+                <GuildCard
+                  key={guild.guildId}
+                  guild={guild}
+                  isSelected={guild.guildId === focusedGuildId}
+                  onSelect={() => focusGuild(guild.guildId === focusedGuildId ? null : guild.guildId)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

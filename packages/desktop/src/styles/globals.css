@@ -90,16 +90,15 @@
 @layer base {
   :root,
   [data-mode='dark'] {
-    /* Warm charcoal, not the blue-black "AI dark mode" default */
-    --background: #15120e;
-    --foreground: #f2ede4;
-    --surface: #1d1812;
-    --surface-hover: rgba(255, 250, 240, 0.07);
-    --card: rgba(255, 250, 240, 0.03);
-    --card-hover: rgba(255, 250, 240, 0.07);
-    --border: rgba(255, 250, 240, 0.07);
-    --muted: rgba(255, 250, 240, 0.06);
-    --muted-foreground: #8a8074;
+    --background: #101021;
+    --foreground: #faf7ff;
+    --surface: #1a192e;
+    --surface-hover: rgba(225, 220, 255, 0.07);
+    --card: rgba(225, 220, 255, 0.03);
+    --card-hover: rgba(225, 220, 255, 0.07);
+    --border: rgba(225, 220, 255, 0.07);
+    --muted: rgba(225, 220, 255, 0.06);
+    --muted-foreground: #a3a1bd;
 
     /* A fixed "live" signal color, independent of the user's accent choice - 
        used for streaming/sync status, distinct from the primary accent. */
@@ -107,50 +106,50 @@
     --signal-glow: rgba(63, 207, 180, 0.25);
 
     /* Semantic text */
-    --text-primary: rgba(255, 250, 240, 0.9);
-    --text-secondary: rgba(255, 250, 240, 0.6);
-    --text-tertiary: rgba(255, 250, 240, 0.4);
-    --text-faint: rgba(255, 250, 240, 0.25);
-    --text-ghost: rgba(255, 250, 240, 0.15);
+    --text-primary: #faf7ff;
+    --text-secondary: #d0cee5;
+    --text-tertiary: #bcb9d4;
+    --text-faint: #a4a1be;
+    --text-ghost: #928fab;
 
     /* Glass */
-    --glass-bg: rgba(255, 250, 240, 0.03);
-    --glass-border: rgba(255, 250, 240, 0.06);
-    --glass-bg-md: rgba(255, 250, 240, 0.05);
-    --glass-border-md: rgba(255, 250, 240, 0.08);
-    --glass-bg-heavy: rgba(255, 250, 240, 0.08);
-    --glass-border-heavy: rgba(255, 250, 240, 0.1);
-    --glass-hover-bg: rgba(255, 250, 240, 0.06);
-    --glass-hover-border: rgba(255, 250, 240, 0.1);
+    --glass-bg: rgba(225, 220, 255, 0.03);
+    --glass-border: rgba(225, 220, 255, 0.06);
+    --glass-bg-md: rgba(225, 220, 255, 0.05);
+    --glass-border-md: rgba(225, 220, 255, 0.08);
+    --glass-bg-heavy: rgba(225, 220, 255, 0.08);
+    --glass-border-heavy: rgba(225, 220, 255, 0.1);
+    --glass-hover-bg: rgba(225, 220, 255, 0.06);
+    --glass-hover-border: rgba(225, 220, 255, 0.1);
 
     /* Inputs */
-    --input-bg: rgba(255, 250, 240, 0.04);
-    --input-border: rgba(255, 250, 240, 0.08);
-    --input-focus-bg: rgba(255, 250, 240, 0.06);
+    --input-bg: rgba(225, 220, 255, 0.04);
+    --input-border: rgba(225, 220, 255, 0.08);
+    --input-focus-bg: rgba(225, 220, 255, 0.06);
 
     /* Scrollbar */
-    --scrollbar-thumb: rgba(255, 250, 240, 0.1);
-    --scrollbar-thumb-hover: rgba(255, 250, 240, 0.2);
+    --scrollbar-thumb: rgba(225, 220, 255, 0.1);
+    --scrollbar-thumb-hover: rgba(225, 220, 255, 0.2);
 
     /* Layout chrome */
-    --sidebar-bg: rgba(18, 15, 11, 0.95);
-    --titlebar-bg: rgba(15, 13, 9, 0.9);
-    --playerbar-bg: rgba(15, 13, 9, 0.95);
-    --playerbar-border: rgba(255, 250, 240, 0.04);
+    --sidebar-bg: #0c0c1b;
+    --titlebar-bg: #0c0c1b;
+    --playerbar-bg: rgba(21, 20, 39, 0.97);
+    --playerbar-border: rgba(225, 220, 255, 0.12);
 
     /* Button */
-    --btn-glass-border: rgba(255, 250, 240, 0.1);
-    --btn-glass-bg: rgba(255, 250, 240, 0.05);
-    --btn-glass-fg: rgba(255, 250, 240, 0.8);
-    --btn-glass-hover-bg: rgba(255, 250, 240, 0.1);
-    --btn-primary-fg: #17130d;
+    --btn-glass-border: rgba(225, 220, 255, 0.1);
+    --btn-glass-bg: rgba(225, 220, 255, 0.05);
+    --btn-glass-fg: rgba(225, 220, 255, 0.8);
+    --btn-glass-hover-bg: rgba(225, 220, 255, 0.1);
+    --btn-primary-fg: #160f2c;
 
     /* Shadows */
     --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.3);
     --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.4);
 
     /* Active nav */
-    --nav-active-bg: rgba(255, 255, 255, 0.08);
+    --nav-active-bg: color-mix(in srgb, var(--accent) 14%, transparent);
     --nav-hover-bg: rgba(255, 255, 255, 0.04);
 
     color-scheme: dark;
@@ -158,8 +157,8 @@
 
   /* ─── Light mode ─── */
   [data-mode='light'] {
-    --background: #f7f4ee;
-    --foreground: #1c1712;
+    --background: #f5f5fc;
+    --foreground: #17142d;
     --surface: #ffffff;
     --surface-hover: rgba(0, 0, 0, 0.04);
     --card: rgba(0, 0, 0, 0.025);
@@ -170,9 +169,9 @@
 
     --text-primary: rgba(0, 0, 0, 0.87);
     --text-secondary: rgba(0, 0, 0, 0.6);
-    --text-tertiary: rgba(0, 0, 0, 0.45);
-    --text-faint: rgba(0, 0, 0, 0.25);
-    --text-ghost: rgba(0, 0, 0, 0.12);
+    --text-tertiary: #53516b;
+    --text-faint: #65637e;
+    --text-ghost: #706d88;
 
     --glass-bg: rgba(255, 255, 255, 0.65);
     --glass-border: rgba(0, 0, 0, 0.08);
@@ -204,14 +203,32 @@
     --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
     --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.1);
 
-    --nav-active-bg: rgba(0, 0, 0, 0.06);
+    --nav-active-bg: color-mix(in srgb, var(--accent) 14%, transparent);
     --nav-hover-bg: rgba(0, 0, 0, 0.03);
 
     color-scheme: light;
   }
 
-  /* ─── Accent: Copper (default) - a warm analog VU-meter amber ─── */
   :root,
+  [data-accent='dusk'] {
+    --accent: #c5acff;
+    --accent-hover: #dbcaff;
+    --accent-light: #e5d9ff;
+    --accent-glow: #b68eff40;
+    --accent-glow-sm: #b68eff33;
+    --accent-shadow: #a78bfa30;
+    --accent-shadow-hover: #a78bfa50;
+    --accent-focus-ring: #a78bfa42;
+    --gradient-accent: linear-gradient(115deg, var(--accent), var(--accent-hover));
+    --gradient-accent-text: linear-gradient(110deg, var(--accent), #ff9fbb);
+  }
+
+  [data-mode='light'][data-accent='dusk'] {
+    --accent: #6643b1;
+    --accent-hover: #8450aa;
+    --gradient-accent-text: linear-gradient(110deg, var(--accent), #a92e66);
+  }
+
   [data-accent='copper'] {
     --accent: #e2914a;
     --accent-hover: #efa868;
@@ -329,6 +346,16 @@
      already read as data rather than prose, with no per-component changes. */
   .tabular-nums {
     font-family: var(--font-mono);
+  }
+
+  button:enabled,
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
   }
 
   /* Custom scrollbar */
@@ -622,4 +649,94 @@
 /* ─── Light mode: remap white-divider backgrounds ─── */
 [data-mode='light'] .bg-white\/10 {
   background-color: var(--glass-bg-heavy);
+}
+
+/* Keep global chrome in sync across browser and native windows. */
+.app-shell {
+  --player-height: 5rem;
+  --title-height: 0px;
+}
+.app-shell.native {
+  --title-height: 2.25rem;
+}
+.app-shell main {
+  background: radial-gradient(
+    ellipse 100% 450px at 35% 0%,
+    color-mix(in srgb, var(--accent) 7%, transparent),
+    transparent
+  );
+}
+.app-shell main h1 {
+  font-size: clamp(1.65rem, 3vw, 2.15rem);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+.scenery {
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  background: #0d0d20;
+  color: #faf7ff;
+}
+.scenery::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100%, 510px);
+  z-index: -1;
+  background: url('../../../../site/outback.svg') right 52% / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 46%);
+}
+@media (max-width: 740px) {
+  .scenery::before {
+    mask-image: linear-gradient(90deg, transparent, #0006);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 1000px) {
+  .app-shell {
+    --player-height: 7.5rem;
+  }
+  .player-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 8px 12px;
+  }
+  .player-bar .track-info {
+    width: auto;
+    gap: 6px;
+  }
+  .player-bar .player-options {
+    grid-column: 1/-1;
+    justify-self: center;
+    min-width: 0;
+  }
+  .player-bar .transport {
+    width: min(44vw, 330px);
+  }
+}
+@media (max-width: 540px) {
+  .player-bar .track-art {
+    display: none;
+  }
+  .player-bar .player-options {
+    gap: 4px;
+  }
+  .player-bar .player-options button {
+    padding-inline: 4px;
+    letter-spacing: 0;
+  }
+  .player-bar .player-options > div:last-child {
+    width: 10vw;
+  }
 }

@@ -45,7 +45,7 @@ jobs:
         # exact same static frontend the desktop app ships, built for a
         # plain browser tab instead of a Tauri window. It connects to
         # whatever bot host/port the visitor enters at runtime.
-        run: pnpm --filter discord-bot-desktop exec vite build --base=/DownUnderDiscordBot/dashboard/
+        run: pnpm --filter discord-bot-desktop exec vite build --mode pages --base=/DownUnderDiscordBot/dashboard/
         working-directory: packages/desktop
 
       - name: Assemble Pages site

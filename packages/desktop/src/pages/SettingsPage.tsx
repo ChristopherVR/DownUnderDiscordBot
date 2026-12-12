@@ -1,3 +1,5 @@
+import { isPages } from '@/lib/botAddress';
+import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useBotStore } from '@/stores/useBotStore';
 import ThemeSelector from '@/components/ThemeSelector';
@@ -126,7 +128,7 @@ export default function SettingsPage() {
         <div className="mb-5 flex items-center gap-3">
           <div
             className="flex h-9 w-9 items-center justify-center rounded-lg"
-            style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-hover))', opacity: 0.2 }}
+            style={{ background: 'var(--nav-active-bg)' }}
           >
             <Palette size={18} style={{ color: 'var(--accent)' }} />
           </div>
@@ -251,47 +253,56 @@ export default function SettingsPage() {
               <p className="py-2 text-center text-[12px] text-t-faint">No servers found with the bot installed.</p>
             )}
 
-            {/* Connection settings */}
-            <div className="pt-4" style={{ borderTop: '1px solid var(--glass-border)' }}>
-              <label className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-t-faint">
-                Bot Server Address
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <input
-                    type="text"
-                    value={host}
-                    onChange={(e) => setHost(e.target.value)}
-                    placeholder="localhost"
-                    className="input-glass"
-                  />
+            {isPages ? (
+              <p className="text-sm text-t-tertiary">
+                {connection.host}:{connection.port} · Disconnect to choose another bot from the dashboard.
+              </p>
+            ) : (
+              <div className="pt-4" style={{ borderTop: '1px solid var(--glass-border)' }}>
+                <label className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-t-faint">
+                  Bot Server Address
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <input
+                      type="text"
+                      value={host}
+                      onChange={(e) => setHost(e.target.value)}
+                      placeholder="localhost"
+                      className="input-glass"
+                    />
+                  </div>
+                  <div>
+                    <input
+                      type="text"
+                      value={port}
+                      onChange={(e) => setPort(e.target.value)}
+                      placeholder="3000"
+                      className="input-glass"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <input
-                    type="text"
-                    value={port}
-                    onChange={(e) => setPort(e.target.value)}
-                    placeholder="3000"
-                    className="input-glass"
-                  />
+                <div className="mt-3 flex gap-3">
+                  <button data-testid="settings-save" onClick={handleSaveConnection} className="btn-primary text-xs">
+                    <Save size={12} /> Save & Reconnect
+                  </button>
+                  <button
+                    onClick={() => {
+                      disconnect();
+                      setTimeout(() => connect(), 200);
+                    }}
+                    className="btn-glass text-xs"
+                  >
+                    <RefreshCw size={12} /> Reconnect
+                  </button>
                 </div>
               </div>
-              <div className="mt-3 flex gap-3">
-                <button data-testid="settings-save" onClick={handleSaveConnection} className="btn-primary text-xs">
-                  <Save size={12} /> Save & Reconnect
-                </button>
-                <button
-                  onClick={() => {
-                    disconnect();
-                    setTimeout(() => connect(), 200);
-                  }}
-                  className="btn-glass text-xs"
-                >
-                  <RefreshCw size={12} /> Reconnect
-                </button>
-              </div>
-            </div>
+            )}
           </div>
+        ) : isPages ? (
+          <Link to="/dashboard" className="btn-primary">
+            Connect to Bot
+          </Link>
         ) : (
           <div className="flex flex-col gap-4">
             <button

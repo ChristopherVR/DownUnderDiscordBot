@@ -34,16 +34,12 @@ vi.stubGlobal('window', { matchMedia: mockMatchMedia });
 const { useThemeStore, ACCENT_THEMES } = await import('@/stores/useThemeStore');
 
 describe('useThemeStore', () => {
+  const initialTheme = useThemeStore.getInitialState();
   beforeEach(() => {
     localStorageMap.clear();
     vi.clearAllMocks();
 
-    // Reset store to defaults
-    useThemeStore.setState({
-      mode: 'dark',
-      accent: 'green',
-      resolvedMode: 'dark',
-    });
+    useThemeStore.setState(initialTheme);
   });
 
   describe('initial state', () => {
@@ -51,8 +47,8 @@ describe('useThemeStore', () => {
       expect(useThemeStore.getState().mode).toBe('dark');
     });
 
-    it('has default accent of green', () => {
-      expect(useThemeStore.getState().accent).toBe('green');
+    it('has default accent of dusk', () => {
+      expect(useThemeStore.getState().accent).toBe('dusk');
     });
 
     it('has resolvedMode matching mode when mode is not system', () => {
@@ -114,7 +110,7 @@ describe('useThemeStore', () => {
     });
 
     it('accepts all valid accent colors', () => {
-      const accents = ['copper', 'green', 'purple', 'blue', 'rose', 'orange', 'cyan'] as const;
+      const accents = ['dusk', 'copper', 'green', 'purple', 'blue', 'rose', 'orange', 'cyan'] as const;
       for (const accent of accents) {
         useThemeStore.getState().setAccent(accent);
         expect(useThemeStore.getState().accent).toBe(accent);
@@ -138,8 +134,8 @@ describe('useThemeStore', () => {
   });
 
   describe('ACCENT_THEMES', () => {
-    it('has exactly 7 theme definitions', () => {
-      expect(ACCENT_THEMES).toHaveLength(7);
+    it('has exactly 8 theme definitions', () => {
+      expect(ACCENT_THEMES).toHaveLength(8);
     });
 
     it('each theme has id, label, color, colorHover, colorLight', () => {
@@ -154,7 +150,7 @@ describe('useThemeStore', () => {
 
     it('theme ids match AccentColor type values', () => {
       const ids = ACCENT_THEMES.map((t) => t.id);
-      expect(ids).toEqual(['copper', 'green', 'purple', 'blue', 'rose', 'orange', 'cyan']);
+      expect(ids).toEqual(['dusk', 'copper', 'green', 'purple', 'blue', 'rose', 'orange', 'cyan']);
     });
   });
 });

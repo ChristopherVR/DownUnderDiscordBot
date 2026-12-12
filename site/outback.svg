@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" fill="none">
+  <title>Vinyl sunset over the outback</title>
+  <defs>
+    <radialGradient id="sky" cx="62%" cy="68%" r="68%">
+      <stop stop-color="#fff59c"/><stop offset=".24" stop-color="#ff995c"/>
+      <stop offset=".41" stop-color="#e85288"/><stop offset=".61" stop-color="#773cb4"/>
+      <stop offset=".82" stop-color="#2a215c"/><stop offset="1" stop-color="#0d0d20"/>
+    </radialGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#bd99ff"/><stop offset=".55" stop-color="#ffa09d"/><stop offset=".72" stop-color="#fff5ad"/>
+    </linearGradient>
+    <linearGradient id="vinyl" x2=".2" y2="1">
+      <stop stop-color="#231744"/><stop offset=".39" stop-color="#110c28"/>
+      <stop offset=".6" stop-color="#321337"/><stop offset=".81" stop-color="#ff6067"/>
+    </linearGradient>
+    <linearGradient id="label" x2=".2" y2="1">
+      <stop stop-color="#fff5ac"/><stop offset=".45" stop-color="#ffbb72"/><stop offset="1" stop-color="#ff547e"/>
+    </linearGradient>
+    <linearGradient id="water" x2=".1" y2="1">
+      <stop stop-color="#ffdf83"/><stop offset=".38" stop-color="#ff699d"/>
+      <stop offset=".8" stop-color="#a464e7"/><stop offset="1" stop-color="#452880"/>
+    </linearGradient>
+    <linearGradient id="streak">
+      <stop stop-color="white"/><stop offset="1" stop-color="#b885ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="haze" x2="0" y2="1">
+      <stop stop-color="#ffba68" stop-opacity="0"/><stop offset="1" stop-color="#ffe297"/>
+    </linearGradient>
+    <pattern id="dust" width="291" height="201" patternUnits="userSpaceOnUse">
+      <path stroke="#ffe7ff" stroke-width="1.5" stroke-linecap="round" d="M51 18h.1M241 72h.1M134 111h.1M112 53h.1M10 151h.1M203 181h.1"/>
+      <path stroke="#c9abff" stroke-linecap="round" d="M93 8h.1M62 67h.1M245 13h.1M283 147h.1M203 126h.1M190 49h.1M118 170h.1M30 89h.1M221 141h.1M169 81h.1M36 143h.1M213 13h.1M160 162h.1M86 131h.1M164 36h.1M15 43h.1M235 170h.1"/>
+    </pattern>
+    <path id="spark" fill="#fff4e8" d="M0-8Q.7-.7 6 0 .7.7 0 8-.7.7-6 0-.7-.7 0-8"/>
+    <g id="grooves" stroke="url(#rim)" stroke-width=".85">
+      <circle r="89"/><circle r="93"/><circle r="97"/><circle r="101"/><circle r="105"/><circle r="109"/>
+      <circle r="113"/><circle r="117"/><circle r="121"/><circle r="125"/><circle r="129"/><circle r="133"/>
+      <circle r="137"/><circle r="141"/><circle r="145"/><circle r="149"/><circle r="153"/><circle r="157"/>
+      <circle r="161"/><circle r="165"/><circle r="169"/><circle r="173"/><circle r="177"/><circle r="181"/>
+      <circle r="185"/><circle r="189"/><circle r="193"/><circle r="197"/><circle r="201"/><circle r="205"/>
+    </g>
+    <path id="grass" d="M0 0q-4-16-21-25 14 4 19 15l-6-28 11 25q3-19 13-27L7-13l17-12L10-6l21-7L8 2z"/>
+  </defs>
+  <style>
+    @media (prefers-reduced-motion:no-preference) {
+      #shine { animation: turn 4.8s cubic-bezier(.23,.68,.3,1) }
+      #meteor { animation: drift 1.9s .4s both }
+      #stars { animation: glimmer 2.4s ease-in-out 2 }
+      @keyframes turn { from {transform:rotate(-136deg)} }
+      @keyframes drift { from {transform:translate(160px,-80px);opacity:0} 38% {opacity:1} to {transform:translate(-130px,65px);opacity:0} }
+      @keyframes glimmer { 50% {opacity:.3} }
+    }
+  </style>
+  <path fill="url(#sky)" d="M0 0h1000v700H0z"/>
+  <path fill="url(#dust)" d="M0 0h1000v375H0z"/>
+  <g id="stars">
+    <use href="#spark" x="407" y="100"/><use href="#spark" x="316" y="269"/>
+    <use href="#spark" transform="translate(554 69) scale(.6)"/><use href="#spark" transform="translate(789 120) scale(.65)"/>
+    <use href="#spark" x="904" y="194"/><use href="#spark" transform="translate(853 154) scale(.55)"/>
+    <use href="#spark" transform="translate(244 142) scale(.55)"/><use href="#spark" transform="translate(357 186) scale(.4)"/>
+  </g>
+  <g fill="url(#streak)">
+    <path id="meteor" d="M397 151l113-58-109 58z"/><path opacity=".7" d="M830 232l107-55-104 55z"/>
+  </g>
+  <g transform="translate(627 349)">
+    <circle r="256" stroke="#e0c2ff" opacity=".16"/><circle r="234" stroke="#ffe2e3" opacity=".35"/>
+    <circle r="217" fill="url(#vinyl)" stroke="url(#rim)" stroke-width="3"/>
+    <use href="#grooves" opacity=".23"/>
+    <g stroke="url(#rim)" opacity=".45"><circle r="209"/><circle r="159"/><circle r="118"/><circle r="80"/></g>
+    <g id="shine" fill="#d2bdff">
+      <path opacity=".09" d="M-196-71A209 209 0 0 1-102-182L102 182A209 209 0 0 1 196 71Z"/>
+      <path opacity=".11" d="M-173-117A209 209 0 0 1-144-151L144 151A209 209 0 0 1 173 117Z"/>
+      <path opacity=".08" d="M-96-186A209 209 0 0 1-87-190L87 190A209 209 0 0 1 96 186Z"/>
+    </g>
+    <circle r="73" fill="url(#label)"/><circle r="66" stroke="#461331" opacity=".35"/>
+    <circle r="24" stroke="#fff9ce" opacity=".56"/><circle r="8" fill="#1f143c"/>
+  </g>
+  <path fill="url(#haze)" d="M0 393h1000v95H0z"/>
+  <g fill="#ffc589" opacity=".57">
+    <path d="M179 343l83-6 31-10 8 4 23-4 34 10 110 9zM754 370l120-8 29-9 29 3 44-14 24 6v24zM322 368l80-3 62 4zM766 383l128-5 71 4z"/>
+  </g>
+  <!-- Far ranges and the sunlit faces of the escarpment -->
+  <path fill="#cb4a75" d="M0 423l346-26 53 18 57 1 42 16 27-3 27 15 27 2 28 12 54-6 31-16 18 4 50-31 43 8 87-13 110-17v117H0z"/>
+  <path fill="#913779" d="M0 352l283-4 33 10 22 26 39 10 16 22 32 4 3 17 46 4 50 21 46-1 45 14 60-13 45-21 61-3 35-21 22-25 86-20 76-25v190H0z"/>
+  <path fill="#ff885b" d="M297 354l19 4 22 26 39 10 16 22 32 4 3 17 46 4 50 21-57-17-51-2-8-15 3 14-37-18-12-22-10 11-11-18-32-15z"/>
+  <path fill="#642969" d="M0 427l270-39 25 7 17 16 17-2 24 14 44 24 32 2 40 12 90 11 28 9 50-3 77-11 41-18 26-20 11-23 30-15 18-28 20-7 9-20 49-8 82 7v220H0z"/>
+  <path fill="#f87266" d="M752 451l29-22 11-23 30-15 18-28 20-7 9-20 49-8-31 9-7 29 2-23-7 22-18 11-12 27 3-27-16 26-15 4-18 29 4-23z"/>
+  <path fill="#402060" d="M0 409l272 4 102 46 36 3 63 19 29 1 86 13 132-11 83-37 24 1 70-52 42-11 18-22 43-9v346H0z"/>
+  <path fill="url(#water)" d="M526 479c305 5 96 17 26 27-130 19 304 4 230 41-40 20-338 37-68 96l-156 38c-289-129 194-112 192-143-2-18-340-3-230-31 37-10 282-20 6-28z"/>
+  <path fill="#ffc89b" d="M582 483l94 4-12 1zm-39 22 85-9-31 5zm-28 14 118 4-68 1zm167 42 67-10-26 7z"/>
+  <path fill="#26164a" d="M0 459l306 10 93 29 64 3-35 14 57 21 126 7-150 34-7 30 104 64H0zM1000 419l-88 18-59 28-51 14-88 15 30 7-91 10 120 4 110 24 117-14z"/>
+  <!-- Kangaroo on the ridge -->
+  <g transform="translate(844 522) scale(1.08)" fill="#110e29">
+    <path d="M91 2C69-2 34-7 26-28c-7-20-6-30-21-46l-8-13 4-13c-7 2-9 9-9 11l-6-14q-4 7 1 16l-8 5-7 3q-2 4 4 6l12-1q1 9 3 15l-8 12-6 1-1 6 9-3 12-9 1 5-8 13-3 6 6-3 7-10 3 9-10 10q-4 5 2 8L4-5-10-2l-4 4H12l-1-6-9-11 10-3 4 13-10 6h18l-3-16Q49 3 91 4Z"/>
+    <use href="#grass" transform="translate(54 7) scale(.55)"/>
+    <use href="#grass" transform="translate(89 4) scale(1.4)"/>
+    <use href="#grass" transform="translate(-37 6) scale(.44)"/>
+  </g>
+  <path fill="#110e29" d="M1000 487l-14 14-42 9-33 12-59-4-18 2-19-1-23 10-12 16-62 33-77 19-41 27-23 46 423 13z"/>
+  <g fill="#0d0d20">
+    <use href="#grass" x="381" y="573"/><use href="#grass" transform="translate(323 580) scale(2)"/>
+    <use href="#grass" transform="translate(942 607) scale(2.2)"/><use href="#grass" x="888" y="617"/>
+    <path d="M0 499l188 12 96 41 96 12 62 26 41 6 65 33 76 18 99 5 91-26 100-24 86-45v143H0z"/>
+  </g>
+</svg>

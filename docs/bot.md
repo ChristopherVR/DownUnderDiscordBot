@@ -54,14 +54,14 @@ Configure these in `packages/bot/.env`:
 | `MUSIC_FOLDER_PATH`       | No       | --                   | Default local music folder to scan                                            |
 | `MUSIC_CHANNEL_ID`        | No       | --                   | Discord channel ID for music notifications                                    |
 | `STATE_CHANNEL_ID`        | No       | --                   | Discord channel for multi-instance state coordination                         |
-| `STATE_BACKEND`           | No       | `channel`            | State persistence backend (`channel`)                                         |
+| `STATE_BACKEND`           | No       | `channel`            | State coordination backend (`channel` or `memory`)                            |
 | `OPEN_AI_TOKEN`           | No       | --                   | OpenAI API key (for `/ask` command)                                           |
 | `SPOTIFY_CLIENT_ID`       | No       | --                   | Spotify API client ID (enables Spotify search)                                |
 | `SPOTIFY_CLIENT_SECRET`   | No       | --                   | Spotify API client secret                                                     |
 | `DISCORD_CLIENT_ID`       | No       | --                   | Discord application client ID (auto-detected from token if unset)             |
 | `DISCORD_CLIENT_SECRET`   | No       | --                   | Discord OAuth2 client secret (enables OAuth login)                            |
 | `DISCORD_REDIRECT_URI`    | No       | auto                 | OAuth2 redirect URI (defaults to `http://localhost:{PORT}/api/auth/callback`) |
-| `JWT_SECRET`              | No       | dev default          | Secret for signing JWT auth tokens                                            |
+| `JWT_SECRET`              | Yes      | --                   | Unique signing secret of at least 32 characters                               |
 | `ENVIRONMENT`             | No       | `development`        | Environment name                                                              |
 | `PROTOCOL`                | No       | `http`               | Protocol for external URLs                                                    |
 | `EXTERNAL_DNS_NAME_OR_IP` | No       | --                   | Public hostname or IP                                                         |

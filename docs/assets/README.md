@@ -1,9 +1,11 @@
 # README / Pages assets
 
-The screenshots and GIF in the root README and on the GitHub Pages site are
+The dashboard screenshots and README demo are
 captured from the **real dashboard UI** driving the bot's E2E test harness -
 no mockups. They are checked in so the README and Pages site work without a
 build step; regenerate them when the UI changes meaningfully.
+
+The README banner combines the [site illustration](../../site/outback.svg) and [logo](../../site/mark.svg) with the site’s Space Grotesk and Inter fonts. It is a separate static asset.
 
 ## Regenerating
 
@@ -53,13 +55,13 @@ build step; regenerate them when the UI changes meaningfully.
 
 | File                  | Used by                    | What it shows                                  |
 | --------------------- | -------------------------- | ---------------------------------------------- |
-| `dashboard.png`       | README hero, Pages tour    | Bot status, stats, now playing                 |
+| `dashboard.png`       | README, Pages tour         | Bot status, stats, now playing                 |
 | `queue.png`           | README gallery, Pages tour | Now playing + populated queue                  |
-| `search.png`          | README gallery             | Multi-result search page                       |
+| `search.png`          | README gallery, Pages tour | Multi-result search page                       |
 | `library.png`         | README gallery, Pages tour | Playlists tab with seeded playlist             |
 | `settings.png`        | README gallery, Pages tour | Theme/accent settings + bot integration        |
 | `logs.png`            | (spare)                    | Live log viewer with filters                   |
-| `search-and-play.gif` | README + Pages tour        | Queue two tracks, search "Down Under", play it |
+| `search-and-play.gif` | README demo                | Queue two tracks, search "Down Under", play it |
 
 The GitHub Pages workflow (`.github/workflows/deploy-pages.yml`) copies this
 directory to `/assets/` on the published site.

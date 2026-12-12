@@ -1,3 +1,5 @@
+import { isPages, pagesOrigin } from './botAddress';
+
 type MessageHandler = (data: unknown) => void;
 
 export class WebSocketService {
@@ -31,7 +33,9 @@ export class WebSocketService {
     // Web mode (non-Tauri): derive ws URL from page origin so HTTPS gets wss://.
     // Tauri mode: keep explicit host/port (defaults to ws://localhost:3000).
     let base: string;
-    if (typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window)) {
+    if (isPages) {
+      base = pagesOrigin(this._host, this._port).replace(/^http/, 'ws') + '/ws';
+    } else if (typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window)) {
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       base = `${proto}//${window.location.host}/ws`;
     } else {

@@ -1,5 +1,8 @@
+import { initialAddress, isPages, pagesOrigin } from './botAddress';
+
 function resolveDefaultBaseUrl(): string {
   if (typeof window === 'undefined') return 'http://localhost:3000';
+  if (isPages) return pagesOrigin(initialAddress.host, initialAddress.port);
   // Browser mode: same-origin. The SPA is served by the bot.
   if (!('__TAURI_INTERNALS__' in window)) return window.location.origin;
   // Tauri mode: explicit override, or legacy localhost default.
@@ -24,7 +27,7 @@ let authToken: string | null = resolveInitialAuthToken();
 let onAuthFailure: (() => void) | null = null;
 
 export function setApiBaseUrl(host: string, port: number) {
-  baseUrl = `http://${host}:${port}`;
+  baseUrl = isPages ? pagesOrigin(host, port) : `http://${host}:${port}`;
 }
 
 export function getApiBaseUrl(): string {

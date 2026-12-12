@@ -66,7 +66,7 @@ function SearchResult({
   return (
     <div
       data-testid="search-result-row"
-      className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all"
+      className="group flex flex-wrap items-center gap-2 rounded-xl px-2 py-3 sm:gap-3 sm:px-3 transition-all"
       onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--nav-hover-bg)')}
       onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
     >
@@ -127,20 +127,20 @@ function SearchResult({
       </div>
 
       {/* Track info */}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium text-t-primary">{track.title}</p>
+      <div className="min-w-24 flex-1">
+        <p className="truncate text-sm font-medium text-t-primary">{track.title}</p>
         <p className="truncate text-[11px] text-t-faint">{track.artist ?? 'Unknown'}</p>
       </div>
 
       {/* Duration */}
-      <span className="text-[11px] tabular-nums text-t-ghost">{track.duration ? formatTime(track.duration) : ''}</span>
+      <span className="text-xs tabular-nums text-t-faint">{track.duration ? formatTime(track.duration) : ''}</span>
 
-      {/* Action buttons - visible on hover */}
-      <div className="flex items-center gap-0.5 opacity-0 transition-all group-hover:opacity-100">
+      {/* Playback and library actions */}
+      <div className="ml-auto flex items-center gap-1 text-t-secondary transition-opacity sm:gap-2">
         {/* Play */}
         <button
           onClick={onPlay}
-          className="rounded-full p-1.5 text-t-ghost transition-colors hover:text-spotify-green"
+          className="rounded-full p-2 text-t-tertiary transition-colors hover:bg-[var(--nav-active-bg)] hover:text-spotify-green"
           title="Play"
         >
           <Play size={14} />
@@ -149,7 +149,7 @@ function SearchResult({
         {/* Add to playlist */}
         <button
           onClick={onAddToPlaylist}
-          className="rounded-full p-1.5 text-t-ghost transition-colors hover:text-t-secondary"
+          className="rounded-full p-2 text-t-tertiary transition-colors hover:bg-[var(--nav-active-bg)] hover:text-t-secondary"
           title="Add to playlist"
         >
           <Plus size={14} />
@@ -158,7 +158,7 @@ function SearchResult({
         {/* Add to queue */}
         <button
           onClick={onQueue}
-          className="rounded-full p-1.5 text-t-ghost transition-colors hover:text-t-secondary"
+          className="rounded-full p-2 text-t-tertiary transition-colors hover:bg-[var(--nav-active-bg)] hover:text-t-secondary"
           title="Add to queue"
         >
           <ListPlus size={14} />
@@ -206,10 +206,11 @@ export default function SearchPage() {
       </div>
 
       {/* Search form */}
-      <form onSubmit={handleSearch} className="mb-8 flex gap-3">
+      <form onSubmit={handleSearch} className="mb-8 flex flex-wrap gap-3">
         {/* Platform dropdown */}
         <div className="relative shrink-0">
           <select
+            aria-label="Music source"
             value={platform}
             onChange={(e) => setPlatform(e.target.value)}
             className="h-full appearance-none rounded-xl border py-2 pl-3 pr-8 text-[12px] font-medium text-t-secondary outline-none transition-colors focus:ring-1"
@@ -231,11 +232,15 @@ export default function SearchPage() {
         </div>
 
         {/* Search input */}
-        <div className="relative flex-1">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-t-faint" />
+        <div className="relative order-first w-full md:order-none md:w-auto md:flex-1">
+          <Search
+            size={16}
+            className="pointer-events-none absolute z-10 left-3.5 top-1/2 -translate-y-1/2 text-t-faint"
+          />
           <input
             type="text"
             data-testid="search-input"
+            aria-label="Search music"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="What do you want to listen to?"
@@ -264,9 +269,7 @@ export default function SearchPage() {
       {!loading && results.length > 0 && (
         <div data-testid="search-results" className="card-glass rounded-xl p-2">
           <div className="mb-1 flex items-center justify-between px-3 py-2">
-            <h2 className="text-[11px] font-semibold uppercase tracking-widest text-t-faint">
-              Results ({results.length})
-            </h2>
+            <h2 className="text-sm font-semibold text-t-secondary">Results ({results.length})</h2>
             <div className="flex gap-3 text-[10px] text-t-ghost">
               <span className="flex items-center gap-1">
                 <Headphones size={10} /> Preview

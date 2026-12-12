@@ -14,7 +14,7 @@ import {
   ClipboardList,
   ScrollText,
 } from 'lucide-react';
-import AppIcon from '@/components/AppIcon';
+import mark from '../../../../site/mark.svg';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -64,7 +64,7 @@ function DraggableNavItem({ item, collapsed }: { item: NavItem; collapsed: boole
         <div
           className={cn(
             'pointer-events-none flex shrink-0 items-center justify-center opacity-0 transition-opacity group-hover/drag:opacity-60',
-            collapsed ? 'absolute -left-0.5 z-10 h-full w-4' : 'w-5',
+            'absolute -left-2.5 z-10 h-full w-4',
           )}
         >
           <GripVertical size={12} className="text-t-faint" />
@@ -75,15 +75,11 @@ function DraggableNavItem({ item, collapsed }: { item: NavItem; collapsed: boole
           draggable={false}
           to={item.to}
           title={collapsed ? item.label : undefined}
-          onPointerDown={(_e) => {
-            // Allow drag to start from anywhere on the row -
-            // NavLink only navigates on click (pointerup), so this is safe.
-          }}
           className={({ isActive }) =>
             cn(
-              'group relative flex flex-1 items-center rounded-lg py-2.5 text-[13px] font-medium transition-all duration-200',
+              'group relative flex flex-1 items-center rounded-xl py-3 text-[14px] font-medium transition-all duration-200',
               collapsed ? 'justify-center px-2' : 'gap-3 px-3',
-              isActive ? 'text-t-primary' : 'text-t-tertiary hover:text-t-secondary',
+              isActive ? 'text-t-primary' : 'text-t-tertiary hover:bg-[var(--nav-hover-bg)] hover:text-t-primary',
             )
           }
           style={({ isActive }) => ({
@@ -108,8 +104,8 @@ function DraggableNavItem({ item, collapsed }: { item: NavItem; collapsed: boole
   );
 }
 
-export default function Sidebar() {
-  const collapsed = useLayoutStore((s) => s.sidebarCollapsed);
+export default function Sidebar({ compact }: { compact: boolean }) {
+  const collapsed = useLayoutStore((s) => s.sidebarCollapsed) || compact;
   const toggleSidebar = useLayoutStore((s) => s.toggleSidebar);
   const navOrder = useLayoutStore((s) => s.navOrder);
   const setNavOrder = useLayoutStore((s) => s.setNavOrder);
@@ -141,9 +137,9 @@ export default function Sidebar() {
       title={collapsed ? 'Settings' : undefined}
       className={({ isActive }) =>
         cn(
-          'group relative flex items-center rounded-lg py-2.5 text-[13px] font-medium transition-all duration-200',
+          'group relative flex items-center rounded-xl py-3 text-[14px] font-medium transition-all duration-200',
           collapsed ? 'justify-center px-2' : 'gap-3 px-3',
-          isActive ? 'text-t-primary' : 'text-t-tertiary hover:text-t-secondary',
+          isActive ? 'text-t-primary' : 'text-t-tertiary hover:bg-[var(--nav-hover-bg)] hover:text-t-primary',
         )
       }
       style={({ isActive }) => ({
@@ -169,43 +165,32 @@ export default function Sidebar() {
     <aside
       data-testid="app-sidebar"
       className={cn(
-        'fixed left-0 top-9 z-30 flex flex-col backdrop-blur-2xl transition-all duration-300 ease-in-out',
+        'fixed left-0 z-30 flex flex-col overflow-y-auto backdrop-blur-2xl transition-all duration-300 ease-in-out',
         sidebarWidth,
       )}
       style={{
-        height: 'calc(100vh - 2.25rem - 5rem)',
+        top: 'var(--title-height)',
+        bottom: 'var(--player-height)',
         borderRight: '1px solid var(--playerbar-border)',
         background: 'var(--sidebar-bg)',
       }}
     >
-      {/* Logo + Collapse toggle */}
-      <div className={cn('flex items-center py-5', collapsed ? 'justify-center px-2' : 'gap-3 px-4')}>
-        <div
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-glow-green"
-          style={{ background: 'var(--gradient-accent)' }}
-        >
-          <AppIcon size={16} style={{ color: 'var(--btn-primary-fg)' }} />
-        </div>
+      <div className={cn('flex items-center gap-2.5 py-7', collapsed ? 'flex-col' : 'px-4')}>
+        <img src={mark} alt={collapsed ? 'Down Under Music' : ''} width="34" height="34" />
         {!collapsed && (
-          <div className="min-w-0 flex-1">
-            <span className="text-sm font-bold tracking-tight text-t-primary">Down Under</span>
-            <p className="text-[10px] font-medium uppercase tracking-widest text-t-faint">Music</p>
+          <div className="flex-1 font-display text-base font-bold leading-tight tracking-tight">
+            Down Under <span className="block text-xs font-medium text-t-tertiary">Music</span>
           </div>
         )}
-      </div>
-
-      {/* Collapse / Expand pin */}
-      <div className={cn('px-2', collapsed ? 'flex justify-center' : 'flex justify-end')}>
-        <button
-          onClick={toggleSidebar}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="flex h-7 w-7 items-center justify-center rounded-md text-t-faint transition-colors hover:text-t-secondary"
-          style={{ background: 'transparent' }}
-          onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--nav-hover-bg)')}
-          onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-        >
-          {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
-        </button>
+        {!compact && (
+          <button
+            onClick={toggleSidebar}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="rounded-lg p-1.5 text-t-faint hover:bg-[var(--nav-hover-bg)] hover:text-t-primary"
+          >
+            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          </button>
+        )}
       </div>
 
       {/* Main Navigation - drag-and-drop reorderable */}
@@ -214,7 +199,7 @@ export default function Sidebar() {
         axis="y"
         values={orderedPaths}
         onReorder={setNavOrder}
-        className="mt-1 flex flex-1 flex-col gap-0.5 px-2"
+        className={cn('flex flex-1 flex-col gap-1', collapsed ? 'px-2' : 'px-4')}
       >
         {orderedItems.map((item) => (
           <DraggableNavItem key={item.to} item={item} collapsed={collapsed} />
@@ -222,7 +207,7 @@ export default function Sidebar() {
       </Reorder.Group>
 
       {/* Settings pinned at bottom */}
-      <div className="px-2 pb-3">{renderSettingsLink()}</div>
+      <div className={cn('py-4', collapsed ? 'px-2' : 'px-4')}>{renderSettingsLink()}</div>
     </aside>
   );
 }

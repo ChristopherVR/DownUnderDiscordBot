@@ -188,14 +188,14 @@ export default function LibraryPage() {
 
   return (
     <div data-testid="library-page">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap gap-3 items-center justify-between">
         <h1 className="text-2xl font-bold text-t-primary">Library</h1>
 
         {/* Playback target toggle */}
         <div className="flex items-center gap-0.5 rounded-xl border border-white/[0.06] bg-white/[0.03] p-1">
           <button
             onClick={() => setPlaybackMode('local')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-all ${
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
               playbackMode === 'local'
                 ? 'bg-gradient-to-r from-spotify-green to-emerald-400 text-black shadow-lg shadow-spotify-green/20'
                 : 'text-t-faint hover:text-t-secondary'
@@ -207,7 +207,7 @@ export default function LibraryPage() {
           <button
             onClick={() => setPlaybackMode('bot')}
             disabled={!botUser}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-all disabled:cursor-not-allowed disabled:opacity-30 ${
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-30 ${
               playbackMode === 'bot'
                 ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-lg shadow-indigo-500/20'
                 : 'text-t-faint hover:text-t-secondary'
@@ -219,7 +219,7 @@ export default function LibraryPage() {
           <button
             onClick={() => setPlaybackMode('sync')}
             disabled={!botUser}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-all disabled:cursor-not-allowed disabled:opacity-30 ${
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-30 ${
               playbackMode === 'sync'
                 ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-black shadow-lg shadow-amber-500/20'
                 : 'text-t-faint hover:text-t-secondary'
@@ -232,12 +232,12 @@ export default function LibraryPage() {
       </div>
 
       {/* Tabs */}
-      <div className="mb-6 flex gap-2">
+      <div className="mb-6 flex flex-wrap gap-2">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             onClick={() => setTab(id)}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-[12px] font-semibold uppercase tracking-wider transition-all ${
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
               tab === id
                 ? 'bg-gradient-to-r from-spotify-green to-emerald-400 text-black shadow-glow-green'
                 : 'border border-white/[0.06] bg-white/[0.03] text-t-tertiary hover:bg-white/[0.06] hover:text-t-secondary'
@@ -337,7 +337,7 @@ export default function LibraryPage() {
               sub="Create one above or use /playlist create in Discord"
             />
           ) : (
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid sm:grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
               {playlists.map((pl) => (
                 <div
                   key={pl.id}

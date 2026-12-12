@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
-export type AccentColor = 'copper' | 'green' | 'purple' | 'blue' | 'rose' | 'orange' | 'cyan';
+export type AccentColor = 'dusk' | 'copper' | 'green' | 'purple' | 'blue' | 'rose' | 'orange' | 'cyan';
 
 export interface ThemeDefinition {
   id: AccentColor;
@@ -12,6 +12,7 @@ export interface ThemeDefinition {
 }
 
 export const ACCENT_THEMES: ThemeDefinition[] = [
+  { id: 'dusk', label: 'Dusk', color: '#C5ACFF', colorHover: '#FFA1BE', colorLight: '#E5D9FF' },
   { id: 'copper', label: 'Copper', color: '#E2914A', colorHover: '#EFA868', colorLight: '#F4C493' },
   { id: 'green', label: 'Emerald', color: '#1DB954', colorHover: '#1ED760', colorLight: '#34d399' },
   { id: 'purple', label: 'Violet', color: '#8B5CF6', colorHover: '#A78BFA', colorLight: '#C4B5FD' },
@@ -50,13 +51,13 @@ function loadFromStorage(): { mode: ThemeMode; accent: AccentColor } {
       const parsed = JSON.parse(raw);
       return {
         mode: parsed.mode ?? 'dark',
-        accent: parsed.accent ?? 'copper',
+        accent: parsed.accent ?? 'dusk',
       };
     }
   } catch {
     // ignore
   }
-  return { mode: 'dark', accent: 'copper' };
+  return { mode: 'dark', accent: 'dusk' };
 }
 
 function saveToStorage(mode: ThemeMode, accent: AccentColor) {

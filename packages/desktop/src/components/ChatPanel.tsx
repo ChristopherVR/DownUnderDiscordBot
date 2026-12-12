@@ -457,11 +457,12 @@ export default function ChatPanel() {
   return (
     <div
       className={cn(
-        'fixed right-0 top-9 z-40 flex flex-col backdrop-blur-2xl transition-all duration-300 ease-in-out',
+        'fixed right-0 z-40 max-w-full flex flex-col backdrop-blur-2xl transition-all duration-300 ease-in-out',
         chatOpen ? 'w-[360px] translate-x-0' : 'w-[360px] translate-x-full',
       )}
       style={{
-        height: 'calc(100vh - 2.25rem - 5rem)',
+        top: 'var(--title-height)',
+        bottom: 'var(--player-height)',
         borderLeft: '1px solid var(--playerbar-border)',
         background: 'var(--sidebar-bg)',
       }}

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useBotStore } from '@/stores/useBotStore';
 import { useThemeStore } from '@/stores/useThemeStore';
@@ -23,7 +23,14 @@ import { registerDeepLinkAuth, updaterPlatform, botProcess, platform } from '@/p
 import { toast } from '@/stores/useToastStore';
 import { MessageSquare } from 'lucide-react';
 
+const compactWindow = window.matchMedia('(max-width: 850px)');
+function subscribeToWidth(callback: () => void) {
+  compactWindow.addEventListener('change', callback);
+  return () => compactWindow.removeEventListener('change', callback);
+}
+
 export default function App() {
+  const compact = useSyncExternalStore(subscribeToWidth, () => compactWindow.matches);
   const pendingPlay = useBotStore((s) => s.pendingPlay);
   const setPendingPlay = useBotStore((s) => s.setPendingPlay);
   const pendingPlaylistPlay = useBotStore((s) => s.pendingPlaylistPlay);
@@ -91,18 +98,23 @@ export default function App() {
 
   // App always opens directly - no login or server selection gates
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[var(--background)]">
+    <div
+      className={`app-shell flex h-dvh flex-col overflow-hidden bg-[var(--background)] ${platform.showCustomTitlebar ? 'native' : ''}`}
+    >
       {platform.showCustomTitlebar && <TitleBar />}
       <div className={`flex flex-1 overflow-hidden ${platform.showCustomTitlebar ? 'pt-9' : 'pt-0'}`}>
-        <Sidebar />
+        <Sidebar compact={compact} />
         <main
           className="flex-1 overflow-y-auto transition-all duration-300 ease-in-out"
           style={{
-            marginLeft: sidebarCollapsed ? 60 : 220,
-            marginRight: chatOpen ? 360 : 0,
+            marginLeft: compact || sidebarCollapsed ? 60 : 220,
+            marginRight: chatOpen && !compact ? 360 : 0,
           }}
         >
-          <div className="p-6 pb-28">
+          <div
+            className="mx-auto max-w-[1450px] p-3 sm:p-6 lg:p-8"
+            style={{ paddingBottom: 'calc(var(--player-height) + 2.5rem)' }}
+          >
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<DashboardPage />} />
@@ -127,7 +139,7 @@ export default function App() {
             title="Open chat"
             className="fixed right-4 z-50 flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-all hover:scale-105 active:scale-95"
             style={{
-              bottom: 'calc(5rem + 1rem)',
+              bottom: 'calc(var(--player-height) + 1rem)',
               background: connected ? 'var(--gradient-accent)' : 'var(--glass-bg-heavy)',
               border: connected ? undefined : '1px solid var(--glass-border-heavy)',
               color: connected ? 'var(--btn-primary-fg)' : 'var(--text-faint)',
