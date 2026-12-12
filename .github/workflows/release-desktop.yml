@@ -80,6 +80,15 @@ jobs:
       - name: Build bot sidecar resources
         run: pnpm --filter discord-bot run build:sidecar
 
+      - name: Select and test the Linux SQLite binding
+        if: runner.os == 'Linux'
+        working-directory: packages/desktop/src-tauri/resources/bot
+        run: |
+          # linuxdeploy scans every native module, including unused musl and ARM prebuilds.
+          # This bundle runs on x86_64 glibc with the matching Node sidecar.
+          find node_modules -type f -path '*/better-sqlite3/prebuilds/*.node' ! -name 'linux-x64.node' -delete
+          node -e "const Database = require('better-sqlite3'); const db = new Database(':memory:'); db.exec('SELECT 1'); db.close()"
+
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v1
         env:
