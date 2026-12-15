@@ -38,7 +38,7 @@
     "jsonwebtoken": "^9.0.3",
     "mediaplex": "^1.0.0",
     "multer": "^2.5.0",
-    "music-metadata": "^12.3.2",
+    "music-metadata": "^13.2.2",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "soundcloud.ts": "^0.7.4",
