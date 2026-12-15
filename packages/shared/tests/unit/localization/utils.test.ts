@@ -42,7 +42,7 @@ describe('t (generic translation function)', () => {
 
   it('should call i18next.t with the key', () => {
     t('hello');
-    expect(mockT).toHaveBeenCalledWith('hello', undefined);
+    expect(mockT).toHaveBeenCalledWith('hello', {});
   });
 
   it('should pass options to i18next.t', () => {

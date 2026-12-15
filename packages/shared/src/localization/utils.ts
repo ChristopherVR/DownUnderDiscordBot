@@ -8,7 +8,7 @@ export const t = (key: string, options?: Record<string, unknown>, namespace?: Na
   if (namespace) {
     return i18next.t(key, { ...options, ns: namespace });
   }
-  return i18next.t(key, options);
+  return i18next.t(key, options ?? {});
 };
 
 /**
