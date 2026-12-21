@@ -33,18 +33,18 @@
     "discord.js": "^14.28.1",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "i18next": "^27.2.11",
-    "i18next-http-backend": "^4.1.2",
+    "i18next": "^27.2.14",
+    "i18next-http-backend": "^4.1.3",
     "jsonwebtoken": "^9.0.3",
     "mediaplex": "^1.0.0",
     "multer": "^2.5.0",
-    "music-metadata": "^13.2.2",
+    "music-metadata": "^13.6.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "soundcloud.ts": "^0.7.4",
     "spotify-web-api-node": "^5.0.2",
     "uuid": "^14.0.3",
-    "ws": "^8.23.2",
+    "ws": "^8.23.3",
     "youtubei.js": "^18.3.0"
   },
   "devDependencies": {
@@ -62,8 +62,8 @@
     "prisma": "^7.10.1",
     "supertest": "^7.3.2",
     "ts-node": "^10.9.2",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }
