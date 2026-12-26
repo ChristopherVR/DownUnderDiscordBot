@@ -80,6 +80,19 @@ vi.mock('../../../src/helpers/logger.js', () => ({
   }),
 }));
 
+// ── Folder rules have their own tests; here only existence matters ─────────
+vi.mock('../../../src/helpers/localFileAccess.js', async (importActual) => ({
+  ...(await importActual<typeof import('../../../src/helpers/localFileAccess')>()),
+  resolvePlayableFile: async (filePath: string) => {
+    try {
+      await mockAccess(filePath);
+      return filePath;
+    } catch {
+      return null;
+    }
+  },
+}));
+
 // ── Import under test ───────────────────────────────────────────────────────
 import { LocalExtractor } from '../../../src/extractors/LocalExtractor';
 

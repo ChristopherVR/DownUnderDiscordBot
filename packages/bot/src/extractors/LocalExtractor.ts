@@ -1,16 +1,10 @@
 import { BaseExtractor, Track, ExtractorSearchContext } from 'discord-player';
 import { promises as fs, createReadStream } from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { MEDIA_EXTENSIONS, parseLocalQuery, resolvePlayableFile } from '../helpers/localFileAccess.js';
 import { createLogger } from '../helpers/logger.js';
 
 const log = createLogger('local-extractor');
-
-const AUDIO_EXTENSIONS = new Set(['.mp3', '.flac', '.wav', '.ogg', '.m4a', '.aac', '.wma', '.opus', '.webm']);
-
-const VIDEO_EXTENSIONS = new Set(['.mp4', '.mkv', '.avi', '.mov', '.flv', '.ogv', '.3gp']);
-
-const MEDIA_EXTENSIONS = new Set([...AUDIO_EXTENSIONS, ...VIDEO_EXTENSIONS]);
 
 interface LocalExtractorOptions {
   musicFolders?: string[];
@@ -58,43 +52,23 @@ export class LocalExtractor extends BaseExtractor<LocalExtractorOptions> {
   }
 
   async validate(query: string): Promise<boolean> {
-    // Accept absolute file paths or file:// protocol
+    // Claim every file:// query so no other extractor tries it; handle()
+    // decides whether the file may be played.
     if (query.startsWith('file://')) return true;
 
-    try {
-      let normalized = decodeURIComponent(query);
-      // Strip leading slash from Windows paths like /D:/Music/...
-      if (process.platform === 'win32' && /^\/[a-zA-Z]:/.test(normalized)) {
-        normalized = normalized.slice(1);
-      }
-      const ext = path.extname(normalized).toLowerCase();
-      if (MEDIA_EXTENSIONS.has(ext)) {
-        await fs.access(normalized);
-        return true;
-      }
-    } catch {
-      // Not a valid file path
-    }
-
-    return false;
+    const filePath = parseLocalQuery(query);
+    return filePath !== null && (await resolvePlayableFile(filePath)) !== null;
   }
 
   async handle(query: string, context: ExtractorSearchContext) {
-    // Direct file path - use fileURLToPath for file:// URLs so Windows
-    // drive-letter paths are resolved correctly (avoids /D:/... issues).
-    let filePath: string;
-    if (query.startsWith('file://')) {
-      filePath = fileURLToPath(query);
-    } else {
-      filePath = decodeURIComponent(query);
-      // Strip leading slash from Windows paths like /D:/Music/...
-      if (process.platform === 'win32' && /^\/[a-zA-Z]:/.test(filePath)) {
-        filePath = filePath.slice(1);
-      }
+    const requestedPath = parseLocalQuery(query);
+    const filePath = requestedPath && (await resolvePlayableFile(requestedPath));
+    if (!filePath) {
+      log.warn({ query }, 'Local file not found or not in an allowed folder');
+      return this.createResponse(null, []);
     }
 
     try {
-      await fs.access(filePath);
       const metadata = await this.extractMetadata(filePath);
 
       const track = new Track(this.context.player, {

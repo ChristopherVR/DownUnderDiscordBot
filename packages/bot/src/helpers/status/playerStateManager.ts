@@ -5,8 +5,8 @@ import { LogLevel } from '../../types/logging';
 import { WebSocketManager } from '../websocket';
 import { v4 as uuidv4 } from 'uuid';
 import path from 'path';
-import fs from 'fs';
-import { LIBRARY_ROOTS, resolveAllowedPath } from '../libraryRoots';
+import { pathToFileURL } from 'url';
+import { searchAs } from '../localFileAccess';
 
 export interface ExtendedPlayerState extends PlayerState {
   guildId: string;
@@ -372,34 +372,12 @@ export class PlayerStateManager {
         ? path.normalize(normalizedPath)
         : path.resolve(this.localFilesPath, normalizedPath);
 
-      let fullPath: string;
-      if (allowAnyPath) {
-        if (!fs.existsSync(requestedPath)) {
-          throw new Error(`Local file not found: ${requestedPath}`);
-        }
-        fullPath = requestedPath;
-      } else {
-        const uploadsDir = await fs.promises.realpath('uploads').catch(() => null);
-        const allowed = await resolveAllowedPath(
-          requestedPath,
-          uploadsDir ? [uploadsDir, ...LIBRARY_ROOTS] : LIBRARY_ROOTS,
-        );
-        if (!allowed) {
-          throw new Error(`Local file not found or not in an allowed folder: ${requestedPath}`);
-        }
-        fullPath = allowed;
-      }
-
-      // Create a proper file:// URL for the local file
-      const fileUrl = 'file:///' + fullPath.replace(/\\/g, '/');
-
-      // Search for the local file using discord-player
-      const result = await this.player.search(fileUrl, {
+      const result = await searchAs({ allowAnyPath }, this.player, pathToFileURL(requestedPath).href, {
         requestedBy: requestedBy ?? undefined,
       });
 
       if (!result || !result.tracks?.length) {
-        throw new Error('Failed to load local file');
+        throw new Error('Local file not found, not playable, or not in an allowed folder');
       }
 
       const track = result.tracks[0];

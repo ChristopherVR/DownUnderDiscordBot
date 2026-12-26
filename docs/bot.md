@@ -64,7 +64,7 @@ Configure these in `packages/bot/.env`:
 | `JWT_SECRET`              | Yes      | --                   | Unique signing secret of at least 32 characters                               |
 | `LIBRARY_ROOTS`           | No       | `MUSIC_FOLDER_PATH`  | Comma-separated folders that clients may scan, stream and play files from     |
 | `LIBRARY_ALLOWED_USERS`   | No       | --                   | Comma-separated Discord user IDs allowed to scan and stream library folders   |
-| `TRUST_PROXY`             | No       | `false`              | Set to `true` behind a reverse proxy, so rate limits use the real client IP   |
+| `TRUST_PROXY`             | No       | `false`              | Set to `true` behind a reverse proxy, for client IPs; disables quick-connect  |
 | `ENVIRONMENT`             | No       | `development`        | Environment name                                                              |
 | `PROTOCOL`                | No       | `http`               | Protocol for external URLs                                                    |
 | `EXTERNAL_DNS_NAME_OR_IP` | No       | --                   | Public hostname or IP                                                         |
@@ -212,7 +212,13 @@ The bot exposes a REST API on the same port as the WebSocket server. All endpoin
 | `GET`  | `/user`          | Returns authenticated user profile (requires Bearer JWT) |
 | `GET`  | `/guilds`        | Returns user's guilds cross-referenced with bot's guilds |
 | `GET`  | `/status`        | Returns OAuth configuration status                       |
-| `GET`  | `/quick-connect` | Returns bot's guild list without OAuth (fallback)        |
+| `GET`  | `/quick-connect` | Same-machine login without OAuth (see below)             |
+
+`/quick-connect` gives full access without a login, so it only answers clients on
+the bot's own machine. It is turned off when Discord OAuth is configured, or when
+`TRUST_PROXY=true` or `PUBLIC_APP_ORIGIN` is set. If you put a reverse proxy or
+tunnel in front of the bot, configure OAuth or set `TRUST_PROXY=true`: a proxy on
+the same machine can make outside requests look local.
 
 ### Music Player (`/api/music`)
 
@@ -573,6 +579,10 @@ The `LocalMusicService` (`packages/bot/src/services/LocalMusicService.ts`) handl
 1. **Via Discord**: Upload audio files with `/play` -- uses `AttachmentExtractor`
 2. **Via API upload**: Upload through `/api/upload/single`, then play via `/api/music/play` with `source: "local"`
 3. **Via folder scan**: Set `MUSIC_FOLDER_PATH`, files are discovered and searchable
+
+Only files in the uploads folder, `MUSIC_FOLDER_PATH` and `LIBRARY_ROOTS` can be
+played, however they are requested. The exception is the desktop app connected
+through `/quick-connect`, whose user may play any file on that machine.
 
 ---
 

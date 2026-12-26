@@ -51,6 +51,11 @@ export default defineConfig({
         DATABASE_URL: 'file:./prisma/e2e.db',
         STATE_BACKEND: 'memory',
         CLIENT_TOKEN: 'not-used-in-e2e-mode',
+        // The suite logs in with quick-connect, which these turn off. Blank
+        // values stop a developer's own .env from setting them.
+        DISCORD_CLIENT_SECRET: '',
+        PUBLIC_APP_ORIGIN: '',
+        TRUST_PROXY: '',
         PORT: String(BOT_PORT),
       },
     },

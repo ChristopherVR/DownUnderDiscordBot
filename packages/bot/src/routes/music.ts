@@ -13,9 +13,9 @@ import { v4 as uuidv4 } from 'uuid';
 import path from 'path';
 import fs from 'fs';
 import { pipeline } from 'stream/promises';
-import type { AuthedRequest } from './auth.js';
 import { getAudioStreamUrl } from '../helpers/ytdlp.js';
 import { resolveAllowedPath, requireLibraryOperator } from '../helpers/libraryRoots.js';
+import { isLocalOperator, searchAs } from '../helpers/localFileAccess.js';
 import { assertPublicUrl, BlockedUrlError, fetchPublicUrl } from '../helpers/publicFetch.js';
 import { CustomYouTubeExtractor } from '../extractors/YouTubeExtractor.js';
 import { SpotifyExtractor } from '../extractors/SpotifyExtractor.js';
@@ -38,12 +38,6 @@ const getGuildId = (req: Request): string => {
   }
   return guildId;
 };
-
-/** The quick-connect identity is only issued to clients on the bot's own
- *  machine, so it may play files from anywhere on that disk (the desktop app
- *  lets its user pick any folder). Everyone else is confined to uploads and
- *  the configured library roots. */
-const isLocalOperator = (req: Request): boolean => (req as Partial<AuthedRequest>).auth?.userId === 'local';
 
 /**
  * Pump a whatwg ReadableStream reader into an Express response, aborting the
@@ -452,7 +446,7 @@ router.post('/play', async (req: Request, res: Response) => {
     // Use AUTO for URLs (extractors resolve them), YOUTUBE_SEARCH for text queries
     const isUrl = /^https?:\/\//.test(query.trim());
     const searchType = isUrl ? QueryType.AUTO : QueryType.YOUTUBE_SEARCH;
-    result = await player.search(query, { searchEngine: searchType });
+    result = await searchAs({ allowAnyPath: isLocalOperator(req) }, player, query, { searchEngine: searchType });
 
     if (!result || !result.tracks?.length) {
       return res.status(404).json({
@@ -749,7 +743,7 @@ router.post('/queue/add', async (req: Request, res: Response) => {
   // Use AUTO for URLs, YOUTUBE_SEARCH for plain text queries
   const isUrl = /^https?:\/\//.test(query.trim());
   const searchType = isUrl ? QueryType.AUTO : QueryType.YOUTUBE_SEARCH;
-  const result = await player.search(query, { searchEngine: searchType });
+  const result = await searchAs({ allowAnyPath: isLocalOperator(req) }, player, query, { searchEngine: searchType });
 
   if (!result || !result.tracks?.length) {
     return res.status(404).json({

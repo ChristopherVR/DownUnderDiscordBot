@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { PlaylistRepository } from '../database/repositories/PlaylistRepository';
 import { expressRouter } from '../helpers/expressRouter';
+import { isLocalOperator, searchAs } from '../helpers/localFileAccess';
 import { enhancedLogger } from '../helpers/logger/pinoBootstrap';
 import { LogLevel } from '../types/logging';
 
@@ -315,7 +316,9 @@ router.post('/:id/play', async (req: Request, res: Response) => {
     let queuedCount = 0;
 
     for (const t of playlist.tracks) {
-      const result = await player.search(t.url, { searchEngine: QueryType.AUTO });
+      const result = await searchAs({ allowAnyPath: isLocalOperator(req) }, player, t.url, {
+        searchEngine: QueryType.AUTO,
+      });
       if (result.tracks.length > 0) {
         const track = result.tracks[0];
         if (queuedCount === 0 && !queue.isPlaying()) {

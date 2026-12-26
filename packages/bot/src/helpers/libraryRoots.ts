@@ -43,6 +43,10 @@ export async function resolveAllowedPath(
   roots: readonly string[] = LIBRARY_ROOTS,
 ): Promise<string | null> {
   if (roots.length === 0) return null;
+  // Resolving a network path contacts the server it names, so don't do that
+  // for a client-supplied one unless a root is on the network too.
+  const isNetworkPath = (p: string) => /^[\\/]{2}/.test(p);
+  if (process.platform === 'win32' && isNetworkPath(targetPath) && !roots.some(isNetworkPath)) return null;
   let real: string;
   try {
     real = await fs.realpath(targetPath);

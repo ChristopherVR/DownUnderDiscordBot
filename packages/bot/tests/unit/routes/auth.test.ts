@@ -404,6 +404,52 @@ describe('Auth API Routes', () => {
       expect(response.body.error).toBe('Bot not ready');
     });
 
+    // Ready to issue a token, so a 403 can only come from the access checks.
+    const readyBot = { user: null, guilds: { cache: { map: () => [] } } } as never;
+
+    it.each([
+      ['X-Forwarded-For', '203.0.113.5'],
+      ['X-Forwarded-For', '127.0.0.1, 203.0.113.5'],
+      ['X-Real-IP', '203.0.113.5'],
+      ['Forwarded', 'for=203.0.113.5'],
+      ['X-Forwarded-Host', 'bot.example.com'],
+      ['Host', 'bot.example.com'],
+      ['Host', 'localhost.example.com'],
+    ])('rejects a request relayed by a local proxy (%s: %s)', async (header, value) => {
+      setBotClient(readyBot);
+      const response = await request(app).get('/api/auth/quick-connect').set(header, value);
+      expect(response.status).toBe(403);
+      expect(jwtMock.sign).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Host', 'localhost:3000'],
+      ['Host', '[::1]:3000'],
+      ['X-Forwarded-For', '127.0.0.1'],
+    ])('accepts a same-machine request (%s: %s)', async (header, value) => {
+      setBotClient(readyBot);
+      const response = await request(app).get('/api/auth/quick-connect').set(header, value);
+      expect(response.status).toBe(200);
+    });
+
+    it.each([
+      { TRUST_PROXY: 'true' },
+      { PUBLIC_APP_ORIGIN: 'https://bot.example.com' },
+      { DISCORD_CLIENT_ID: 'client', DISCORD_CLIENT_SECRET: 'secret' },
+    ])('is turned off by %o', async (env) => {
+      for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+      vi.resetModules();
+      try {
+        const auth = await import('../../../src/routes/auth');
+        auth.setBotClient(readyBot);
+        const response = await request(express().use(auth.default)).get('/quick-connect');
+        expect(response.status).toBe(403);
+      } finally {
+        vi.unstubAllEnvs();
+        vi.resetModules();
+      }
+    });
+
     it('returns JWT token, bot info, and guild list when bot is ready', async () => {
       const mockGuild = {
         id: 'guild-1',

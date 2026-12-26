@@ -26,13 +26,35 @@ const JWT_SECRET = (() => {
 
 const JWT_EXPIRY = '7d';
 
-/** True if the request arrived over the loopback interface (same machine).
- *  `req.socket.remoteAddress` is the actual TCP peer, not the `X-Forwarded-*`
- *  headers a client could otherwise spoof - Express's `trust proxy` isn't
- *  enabled here, so this can't be bypassed by a header alone. */
-function isLoopbackRequest(req: Request): boolean {
-  const addr = req.socket.remoteAddress ?? '';
+function isLoopbackAddress(addr: string): boolean {
   return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
+function isLoopbackHost(host: string): boolean {
+  try {
+    return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(`http://${host}`).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** True if the request was made by a client on this machine.
+ *  `req.socket.remoteAddress` is the actual TCP peer, so it can't be spoofed,
+ *  but it is also loopback for anything relayed by a proxy or tunnel running
+ *  here. Those give themselves away by a forwarding header or a public Host.
+ *  Headers can only make this stricter, never turn a remote peer local. */
+function isLoopbackRequest(req: Request): boolean {
+  if (!isLoopbackAddress(req.socket.remoteAddress ?? '')) return false;
+  if (req.headers.forwarded) return false;
+  const values = (name: string) =>
+    String(req.headers[name] ?? '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+  return (
+    [...values('x-forwarded-for'), ...values('x-real-ip')].every(isLoopbackAddress) &&
+    [req.headers.host ?? '', ...values('x-forwarded-host')].every(isLoopbackHost)
+  );
 }
 
 // Auto-detect client ID from bot token if DISCORD_CLIENT_ID not explicitly set
@@ -74,6 +96,18 @@ const ALLOWED_WEB_ORIGINS = new Set(
  *  reverse proxy that overwrites them; otherwise a client could set them
  *  directly and redirect the post-auth token to an arbitrary host. */
 const TRUST_PROXY = process.env.TRUST_PROXY === 'true';
+
+/** Quick-connect hands out full access without credentials, so it is off when
+ *  the configuration shows the bot is meant to be reached by others. A proxy
+ *  can relay requests that look exactly like local ones, which no per-request
+ *  check can detect. Clients only use it when OAuth is not configured. */
+function isQuickConnectEnabled(): boolean {
+  return !isOAuthConfigured() && !TRUST_PROXY && !PUBLIC_APP_ORIGIN;
+}
+
+function isOAuthConfigured(): boolean {
+  return !!(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET);
+}
 
 function isAllowedWebOrigin(origin: string): boolean {
   if (origin === PUBLIC_APP_ORIGIN) return true;
@@ -414,7 +448,7 @@ function getBotGuildIds(): Set<string> {
  * Returns whether OAuth is configured and bot info for the desktop app.
  */
 router.get('/status', (_req: Request, res: Response) => {
-  const oauthConfigured = !!(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET);
+  const oauthConfigured = isOAuthConfigured();
   const botUser = _botClient?.user;
 
   res.json({
@@ -438,9 +472,16 @@ router.get('/status', (_req: Request, res: Response) => {
  * asks, with no credentials at all. That's a reasonable trade for local
  * convenience (bot and dashboard on the same machine), but it must never be
  * reachable from anywhere else - a bot exposed beyond localhost (a public
- * server, a port-forward) needs real Discord OAuth instead.
+ * server, a port-forward, a reverse proxy) needs real Discord OAuth instead,
+ * and configuring that turns this endpoint off.
  */
 router.get('/quick-connect', (req: Request, res: Response) => {
+  if (!isQuickConnectEnabled()) {
+    return res.status(403).json({
+      error: 'quick-connect is disabled because this bot is set up for Discord login or public access.',
+    });
+  }
+
   if (!isLoopbackRequest(req)) {
     log.warn({ ip: req.socket.remoteAddress }, 'Rejected non-loopback quick-connect attempt');
     return res.status(403).json({
