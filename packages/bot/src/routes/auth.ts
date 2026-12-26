@@ -97,6 +97,27 @@ const ALLOWED_WEB_ORIGINS = new Set(
  *  directly and redirect the post-auth token to an arbitrary host. */
 const TRUST_PROXY = process.env.TRUST_PROXY === 'true';
 
+/** Origins of this project's own clients: the desktop app (macOS and Linux,
+ *  then Windows) and the hosted GitHub Pages dashboard. */
+const APP_ORIGINS = new Set([
+  'tauri://localhost',
+  'http://tauri.localhost',
+  'https://tauri.localhost',
+  'https://christophervr.github.io',
+]);
+
+/** Whether a page at `origin` may read a quick-connect token. Any website open
+ *  in a browser on this machine can send requests that are genuinely local,
+ *  so the origin is the only thing that tells it apart from the dashboard.
+ *  Browsers always send it on cross-origin reads, and pages can't forge it;
+ *  it is absent for same-origin requests and non-browser clients. */
+function isTrustedClientOrigin(origin: string | undefined): boolean {
+  if (origin === undefined) return true;
+  if (APP_ORIGINS.has(origin) || isAllowedWebOrigin(origin)) return true;
+  const host = /^https?:\/\/([^/]+)$/.exec(origin)?.[1];
+  return host !== undefined && isLoopbackHost(host);
+}
+
 /** Quick-connect hands out full access without credentials, so it is off when
  *  the configuration shows the bot is meant to be reached by others. A proxy
  *  can relay requests that look exactly like local ones, which no per-request
@@ -487,6 +508,13 @@ router.get('/quick-connect', (req: Request, res: Response) => {
     return res.status(403).json({
       error:
         'quick-connect is only available from localhost. Configure Discord OAuth (DISCORD_CLIENT_ID/SECRET) instead.',
+    });
+  }
+
+  if (!isTrustedClientOrigin(req.headers.origin)) {
+    log.warn({ origin: req.headers.origin }, 'Rejected quick-connect attempt from an untrusted website');
+    return res.status(403).json({
+      error: 'quick-connect is not available to this website. Add its origin to ALLOWED_WEB_ORIGINS to allow it.',
     });
   }
 

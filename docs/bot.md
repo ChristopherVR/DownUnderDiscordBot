@@ -64,6 +64,7 @@ Configure these in `packages/bot/.env`:
 | `JWT_SECRET`              | Yes      | --                   | Unique signing secret of at least 32 characters                               |
 | `LIBRARY_ROOTS`           | No       | `MUSIC_FOLDER_PATH`  | Comma-separated folders that clients may scan, stream and play files from     |
 | `LIBRARY_ALLOWED_USERS`   | No       | --                   | Comma-separated Discord user IDs allowed to scan and stream library folders   |
+| `ALLOWED_WEB_ORIGINS`     | No       | --                   | Comma-separated origins of other dashboards trusted to receive login tokens   |
 | `TRUST_PROXY`             | No       | `false`              | Set to `true` behind a reverse proxy, for client IPs; disables quick-connect  |
 | `ENVIRONMENT`             | No       | `development`        | Environment name                                                              |
 | `PROTOCOL`                | No       | `http`               | Protocol for external URLs                                                    |
@@ -219,6 +220,10 @@ the bot's own machine. It is turned off when Discord OAuth is configured, or whe
 `TRUST_PROXY=true` or `PUBLIC_APP_ORIGIN` is set. If you put a reverse proxy or
 tunnel in front of the bot, configure OAuth or set `TRUST_PROXY=true`: a proxy on
 the same machine can make outside requests look local.
+
+Browser pages can use it only from the desktop app, a local address, or the
+project's GitHub Pages dashboard. If you host the dashboard somewhere else, add its
+origin to `ALLOWED_WEB_ORIGINS`.
 
 ### Music Player (`/api/music`)
 

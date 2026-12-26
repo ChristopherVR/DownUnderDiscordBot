@@ -433,6 +433,33 @@ describe('Auth API Routes', () => {
     });
 
     it.each([
+      'https://evil.example',
+      'https://localhost.evil.example',
+      'https://evil.example:3000',
+      'http://localhost@evil.example',
+      'https://christophervr.github.io.evil.example',
+      'http://christophervr.github.io',
+      'null',
+    ])('rejects a page from another website (%s)', async (origin) => {
+      setBotClient(readyBot);
+      const response = await request(app).get('/api/auth/quick-connect').set('Origin', origin);
+      expect(response.status).toBe(403);
+      expect(jwtMock.sign).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      'tauri://localhost',
+      'http://tauri.localhost',
+      'https://christophervr.github.io',
+      'http://localhost:15173',
+      'http://127.0.0.1:3000',
+    ])('accepts the dashboard at %s', async (origin) => {
+      setBotClient(readyBot);
+      const response = await request(app).get('/api/auth/quick-connect').set('Origin', origin);
+      expect(response.status).toBe(200);
+    });
+
+    it.each([
       { TRUST_PROXY: 'true' },
       { PUBLIC_APP_ORIGIN: 'https://bot.example.com' },
       { DISCORD_CLIENT_ID: 'client', DISCORD_CLIENT_SECRET: 'secret' },
