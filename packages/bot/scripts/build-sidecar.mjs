@@ -49,7 +49,7 @@ async function main() {
     // npm runs outside the pnpm workspace lockfile here. Mirror the security
     // overrides for packages present in this desktop runtime dependency tree.
     overrides: {
-      'css-select@5.2.2': { 'css-what': '8.1.0' },
+      'node-html-parser@7.1.0': { 'css-select': '7.0.0' },
       esbuild: '0.28.2',
       'file-type': '21.3.4',
     },
