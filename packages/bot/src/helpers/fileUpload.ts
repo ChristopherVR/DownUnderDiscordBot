@@ -37,6 +37,16 @@ const MAX_FILE_SIZE = 200 * 1024 * 1024;
 const UPLOAD_DIR = path.join(process.cwd(), 'uploads', 'audio');
 const VIDEO_UPLOAD_DIR = path.join(process.cwd(), 'uploads', 'video');
 
+/** Map a stored upload to its path inside one of the upload directories, or
+ *  null if it is not in one. */
+function resolveUploadPath(filePath: string): string | null {
+  const dir = path.dirname(path.resolve(filePath));
+  const name = path.basename(filePath);
+  if (dir === UPLOAD_DIR) return path.join(UPLOAD_DIR, name);
+  if (dir === VIDEO_UPLOAD_DIR) return path.join(VIDEO_UPLOAD_DIR, name);
+  return null;
+}
+
 /**
  * Check if a MIME type is a video format
  */
@@ -166,7 +176,9 @@ export async function extractAudioMetadata(filePath: string): Promise<{
     // For now, return empty metadata
     // In a real implementation, you would use a library like node-ffmpeg or music-metadata
     // to extract actual metadata from the audio file
-    await fs.stat(filePath); // Verify file exists
+    const uploadPath = resolveUploadPath(filePath);
+    if (!uploadPath) throw new Error('File is outside the upload directories');
+    await fs.stat(uploadPath); // Verify file exists
 
     return {
       // Placeholder values - would be extracted from actual audio file
@@ -232,7 +244,9 @@ export function validateFile(file: Express.Multer.File): { valid: boolean; error
  */
 export async function deleteUploadedFile(filePath: string): Promise<boolean> {
   try {
-    await fs.unlink(filePath);
+    const uploadPath = resolveUploadPath(filePath);
+    if (!uploadPath) throw new Error('File is outside the upload directories');
+    await fs.unlink(uploadPath);
     return true;
   } catch (error) {
     console.error('Error deleting file:', error);

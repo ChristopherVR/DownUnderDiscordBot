@@ -113,4 +113,15 @@ describe('Music API Routes', () => {
     const response = await request(app).post('/api/music/seek').set(GUILD_HEADER).send({ position: 42 }).expect(200);
     expect(response.body.success).toBe(true);
   });
+
+  it.each([
+    'http://127.0.0.1:3001/api/health',
+    'http://169.254.169.254/latest/meta-data',
+    'http://127.0.0.1/?youtube.com',
+    '--exec=calc youtube.com',
+    'file:///etc/passwd',
+  ])('GET /api/music/stream rejects %s before resolving it', async (url) => {
+    await request(app).get('/api/music/stream').query({ url }).expect(400);
+    expect(playerMock.search).not.toHaveBeenCalled();
+  });
 });

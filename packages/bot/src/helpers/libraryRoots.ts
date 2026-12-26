@@ -33,18 +33,28 @@ if (LIBRARY_ROOTS.length === 0) {
   log.warn('LIBRARY_ROOTS (and MUSIC_FOLDER_PATH) are unset; all filesystem-path requests will be rejected.');
 }
 
-/** Resolves symlinks before comparing so a symlink inside an allowed root
- *  can't be used to escape it. Returns false (disallowed) if the path doesn't
- *  exist yet or can't be resolved. */
-export async function pathIsAllowed(targetPath: string): Promise<boolean> {
-  if (LIBRARY_ROOTS.length === 0) return false;
+/** Returns the real path of `targetPath` if it is inside one of `roots`,
+ *  otherwise null. Resolves symlinks before comparing so a symlink inside an
+ *  allowed root can't be used to escape it. Also null if the path doesn't
+ *  exist or can't be resolved. Callers must use the returned path, not the
+ *  original one, so that what was checked is what gets opened. */
+export async function resolveAllowedPath(
+  targetPath: string,
+  roots: readonly string[] = LIBRARY_ROOTS,
+): Promise<string | null> {
+  if (roots.length === 0) return null;
   let real: string;
   try {
     real = await fs.realpath(targetPath);
   } catch {
-    return false;
+    return null;
   }
-  return LIBRARY_ROOTS.some((root) => real === root || real.startsWith(root + path.sep));
+  for (const root of roots) {
+    // A drive or filesystem root already ends with a separator.
+    const prefix = root.endsWith(path.sep) ? root : root + path.sep;
+    if (real === root || real.startsWith(prefix)) return real;
+  }
+  return null;
 }
 
 /** Comma-separated Discord user IDs allowed to touch filesystem-path

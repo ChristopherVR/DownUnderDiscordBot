@@ -8,6 +8,7 @@ import {
   EmbedBuilder,
   MessageFlags,
 } from 'discord.js';
+import { detectPlatformFromUrl } from 'discord-dashboard-shared';
 import type { CommandContext, CommandHandler } from '../types/commands';
 import { useDefaultPlayer } from '../helpers/discord/player';
 import { createLogger } from '../helpers/logger';
@@ -52,16 +53,8 @@ const PLATFORM_LABEL: Record<string, string> = {
 };
 
 /** Detect a platform name from a track URL or path */
-const detectPlatform = (url?: string): string | undefined => {
-  if (!url) return undefined;
-  if (/youtu\.?be/i.test(url)) return 'youtube';
-  if (/spotify\.com/i.test(url)) return 'spotify';
-  if (/soundcloud\.com/i.test(url)) return 'soundcloud';
-  if (/music\.apple\.com/i.test(url)) return 'applemusic';
-  // Local file paths (absolute or file:// protocol)
-  if (/^([a-zA-Z]:\\|\/|file:\/\/)/.test(url)) return 'local';
-  return undefined;
-};
+const detectPlatform = (url?: string): string | undefined =>
+  detectPlatformFromUrl(url) ?? (url && /^([a-zA-Z]:\\|\/|file:\/\/)/.test(url) ? 'local' : undefined);
 
 /** Check whether a URL is a web link (safe to use in markdown links) */
 const isWebUrl = (url?: string): boolean => !!url && /^https?:\/\//i.test(url);

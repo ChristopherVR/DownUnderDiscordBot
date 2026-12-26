@@ -8,12 +8,15 @@ import {
   isConnectionHealthy,
 } from '../helpers/discord/player';
 import { executeCommand } from '../helpers/commands/DiscordBotIntegration';
-import { Track as DashboardTrack } from 'discord-dashboard-shared';
+import { detectPlatformFromUrl, type Track as DashboardTrack } from 'discord-dashboard-shared';
 import { v4 as uuidv4 } from 'uuid';
 import path from 'path';
 import fs from 'fs';
+import { pipeline } from 'stream/promises';
+import type { AuthedRequest } from './auth.js';
 import { getAudioStreamUrl } from '../helpers/ytdlp.js';
-import { pathIsAllowed, requireLibraryOperator } from '../helpers/libraryRoots.js';
+import { resolveAllowedPath, requireLibraryOperator } from '../helpers/libraryRoots.js';
+import { assertPublicUrl, BlockedUrlError, fetchPublicUrl } from '../helpers/publicFetch.js';
 import { CustomYouTubeExtractor } from '../extractors/YouTubeExtractor.js';
 import { SpotifyExtractor } from '../extractors/SpotifyExtractor.js';
 import { SoundCloudExtractor } from '../extractors/SoundCloudExtractor.js';
@@ -35,6 +38,12 @@ const getGuildId = (req: Request): string => {
   }
   return guildId;
 };
+
+/** The quick-connect identity is only issued to clients on the bot's own
+ *  machine, so it may play files from anywhere on that disk (the desktop app
+ *  lets its user pick any folder). Everyone else is confined to uploads and
+ *  the configured library roots. */
+const isLocalOperator = (req: Request): boolean => (req as Partial<AuthedRequest>).auth?.userId === 'local';
 
 /**
  * Pump a whatwg ReadableStream reader into an Express response, aborting the
@@ -78,16 +87,6 @@ const identifierToPlatform: Record<string, string> = {
   [SpotifyExtractor.identifier]: 'spotify',
   [SoundCloudExtractor.identifier]: 'soundcloud',
   [AppleMusicExtractor.identifier]: 'applemusic',
-};
-
-/** Detect platform from a track URL */
-const detectPlatformFromUrl = (url?: string): string | undefined => {
-  if (!url) return undefined;
-  if (/youtu\.?be/i.test(url)) return 'youtube';
-  if (/spotify\.com/i.test(url)) return 'spotify';
-  if (/soundcloud\.com/i.test(url)) return 'soundcloud';
-  if (/music\.apple\.com/i.test(url)) return 'applemusic';
-  return undefined;
 };
 
 // Helper function to convert search results to dashboard tracks
@@ -434,7 +433,7 @@ router.post('/play', async (req: Request, res: Response) => {
 
   if (source === 'local' && filePath) {
     // Handle local file playback
-    const success = await stateManager.addLocalFile(guildId, filePath);
+    const success = await stateManager.addLocalFile(guildId, filePath, { allowAnyPath: isLocalOperator(req) });
     if (!success) {
       return res.status(400).json({
         success: false,
@@ -739,7 +738,7 @@ router.post('/queue/add', async (req: Request, res: Response) => {
     // Ensure a queue exists
     const _queue = player.nodes.get(guild) ?? player.nodes.create(guild);
 
-    const success = await stateManager.addLocalFile(guildId, query);
+    const success = await stateManager.addLocalFile(guildId, query, { allowAnyPath: isLocalOperator(req) });
     if (!success) {
       return res.status(400).json({ success: false, error: 'Failed to add local file to queue' });
     }
@@ -1083,10 +1082,7 @@ router.get('/stream', async (req: Request, res: Response) => {
     // --- Online URL streaming ---
     const trackUrl = url!;
 
-    // Check if it's a YouTube URL
-    const isYouTube = /(?:youtube\.com|youtu\.be)/i.test(trackUrl);
-
-    if (isYouTube) {
+    if (detectPlatformFromUrl(trackUrl) === 'youtube') {
       // Resolve audio stream URL via yt-dlp (youtubei.js decipher is broken)
       const streamUrl = await getAudioStreamUrl(trackUrl);
 
@@ -1111,6 +1107,10 @@ router.get('/stream', async (req: Request, res: Response) => {
       enhancedLogger.system(LogLevel.INFO, 'Streamed YouTube audio via yt-dlp', { url: trackUrl });
       return;
     }
+
+    // Extractors fetch the URL themselves while resolving it, so internal
+    // addresses have to be rejected first. Fixture URLs are not real URLs.
+    if (!isE2EMode()) await assertPublicUrl(trackUrl);
 
     // Generic URL proxy - for SoundCloud, Spotify resolved URLs, etc.
     // First try to resolve via discord-player to get the actual track URL
@@ -1137,23 +1137,32 @@ router.get('/stream', async (req: Request, res: Response) => {
       resolvedUrl = resolvedTrack.url || trackUrl;
     }
 
-    const proxyRes = await fetch(resolvedUrl, {
-      headers: { 'User-Agent': 'Mozilla/5.0' },
-    });
+    const proxyRes = await fetchPublicUrl(resolvedUrl, { 'User-Agent': 'Mozilla/5.0' });
 
-    if (!proxyRes.ok || !proxyRes.body) {
+    if (proxyRes.statusCode !== 200) {
+      proxyRes.destroy();
       return res.status(502).json({ success: false, error: 'Failed to fetch audio from URL' });
     }
 
     res.writeHead(200, {
-      'Content-Type': proxyRes.headers.get('content-type') ?? 'audio/mpeg',
+      'Content-Type': proxyRes.headers['content-type'] ?? 'audio/mpeg',
       'Transfer-Encoding': 'chunked',
     });
 
-    await pumpReaderToResponse(proxyRes.body.getReader(), req, res);
+    try {
+      await pipeline(proxyRes, res);
+    } catch (error) {
+      // Skipping a track closes the connection mid-stream; that is not a failure.
+      if ((error as NodeJS.ErrnoException).code !== 'ERR_STREAM_PREMATURE_CLOSE') throw error;
+    }
 
     enhancedLogger.system(LogLevel.INFO, 'Streamed online audio', { url: trackUrl });
   } catch (error) {
+    if (error instanceof BlockedUrlError) {
+      enhancedLogger.system(LogLevel.WARN, 'Stream URL rejected', { error: error.message });
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
     enhancedLogger.system(LogLevel.ERROR, 'Stream failed', {
       error: error instanceof Error ? error.message : String(error),
     });
@@ -1175,15 +1184,16 @@ router.get('/stream', async (req: Request, res: Response) => {
 // /api/library - reading an arbitrary filesystem path is sensitive
 // regardless of intent.
 router.get('/stream/local', requireLibraryOperator, async (req: Request, res: Response) => {
-  const filePath = req.query.path as string | undefined;
-  if (!filePath) {
+  const requestedPath = req.query.path;
+  if (typeof requestedPath !== 'string' || !requestedPath) {
     return res.status(400).json({ success: false, error: 'path query parameter is required' });
   }
 
-  // filePath is client-supplied and otherwise unrestricted - without this,
+  // The path is client-supplied and otherwise unrestricted - without this,
   // any caller could read arbitrary files off the host (e.g. ?path=../../.env)
   // rather than being confined to the operator's configured music folders.
-  if (!(await pathIsAllowed(filePath))) {
+  const filePath = await resolveAllowedPath(requestedPath);
+  if (!filePath) {
     return res.status(403).json({ success: false, error: 'Path is not inside an allowed library root' });
   }
 

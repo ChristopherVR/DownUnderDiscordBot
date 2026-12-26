@@ -154,7 +154,7 @@ class FileManagerService {
       try {
         fs.unlinkSync(record.filePath);
       } catch (error) {
-        console.warn(`Failed to delete file on disk for ${id}:`, error);
+        console.warn('Failed to delete file on disk for %s:', id, error);
       }
     }
 

@@ -3,6 +3,16 @@ import { existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 
 /**
+ * Path of the locale JSON file for a client-supplied language and namespace,
+ * or null if they would resolve to anything outside `localesDir`.
+ */
+export function resolveLocaleFile(localesDir: string, lng: string, ns: string): string | null {
+  const root = path.resolve(localesDir) + path.sep;
+  const filePath = path.resolve(root, lng, `${ns.replace(/\.json$/, '')}.json`);
+  return filePath.startsWith(root) ? filePath : null;
+}
+
+/**
  * Resolve the i18next `loadPath` for server-side translations.
  *
  * `discord-dashboard-shared`'s own default heuristic locates its locale JSON

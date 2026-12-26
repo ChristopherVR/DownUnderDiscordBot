@@ -9,6 +9,7 @@ import {
   MessageFlags,
   User,
 } from 'discord.js';
+import { detectPlatformFromUrl } from 'discord-dashboard-shared';
 import { GuildBasedChannel, GuildMember, PermissionFlagsBits, VoiceBasedChannel } from 'discord.js';
 import { tCommands, tErrors } from 'discord-dashboard-shared/localization';
 import { useDefaultPlayer, createBotAudioPlayer, waitForVoiceReady } from '../helpers/discord/player';
@@ -41,15 +42,8 @@ const PLATFORM_LABEL: Record<string, string> = {
 };
 
 /** Detect a platform name from a track URL or path */
-const detectPlatform = (url?: string): string | undefined => {
-  if (!url) return undefined;
-  if (/youtu\.?be/i.test(url)) return 'youtube';
-  if (/spotify\.com/i.test(url)) return 'spotify';
-  if (/soundcloud\.com/i.test(url)) return 'soundcloud';
-  if (/music\.apple\.com/i.test(url)) return 'applemusic';
-  if (/^([a-zA-Z]:\\|\/|file:\/\/)/.test(url)) return 'local';
-  return undefined;
-};
+const detectPlatform = (url?: string): string | undefined =>
+  detectPlatformFromUrl(url) ?? (url && /^([a-zA-Z]:\\|\/|file:\/\/)/.test(url) ? 'local' : undefined);
 
 /** Check whether a URL is a web link (safe to use in markdown links) */
 const isWebUrl = (url?: string): boolean => !!url && /^https?:\/\//i.test(url);

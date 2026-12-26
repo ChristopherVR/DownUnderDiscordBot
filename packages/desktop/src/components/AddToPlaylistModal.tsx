@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { detectPlatformFromUrl } from 'discord-dashboard-shared';
 import { api, type PlaylistSummary } from '@/lib/api';
 import { ListMusic, Plus, Loader2, X, Check } from 'lucide-react';
 import type { Track } from '@/stores/useBotStore';
@@ -49,12 +50,7 @@ export default function AddToPlaylistModal({ track, open, onClose }: Props) {
       const url = track.url ?? track.filePath ?? '';
       if (!url) return;
 
-      let platform = track.platform ?? 'unknown';
-      const lowerUrl = url.toLowerCase();
-      if (lowerUrl.includes('youtube.com') || lowerUrl.includes('youtu.be')) platform = 'youtube';
-      else if (lowerUrl.includes('spotify.com')) platform = 'spotify';
-      else if (lowerUrl.includes('soundcloud.com')) platform = 'soundcloud';
-      else if (track.filePath) platform = 'local';
+      const platform = detectPlatformFromUrl(url) ?? (track.filePath ? 'local' : (track.platform ?? 'unknown'));
 
       await api.addTrackToPlaylist(playlistId, {
         title: track.title,

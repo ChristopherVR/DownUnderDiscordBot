@@ -1,4 +1,5 @@
 import { ApplicationCommandOptionType, ApplicationCommandType, EmbedBuilder, MessageFlags } from 'discord.js';
+import { detectPlatformFromUrl } from 'discord-dashboard-shared';
 import type { CommandContext, CommandHandler } from '../types/commands';
 import { PlaylistRepository } from '../database/repositories/PlaylistRepository';
 import { createLogger } from '../helpers/logger';
@@ -159,12 +160,9 @@ export const PlaylistCommand = (): CommandHandler => ({
 
         // Detect platform from track URL
         const trackUrl = currentTrack.url?.toLowerCase() ?? '';
-        let platform = 'unknown';
-        if (trackUrl.includes('youtube.com') || trackUrl.includes('youtu.be')) platform = 'youtube';
-        else if (trackUrl.includes('spotify.com')) platform = 'spotify';
-        else if (trackUrl.includes('soundcloud.com')) platform = 'soundcloud';
-        else if (currentTrack.raw?.source === 'local' || trackUrl.startsWith('/') || trackUrl.match(/^[A-Za-z]:\\/))
-          platform = 'local';
+        const isLocal =
+          currentTrack.raw?.source === 'local' || trackUrl.startsWith('/') || /^[A-Za-z]:\\/.test(trackUrl);
+        const platform = detectPlatformFromUrl(currentTrack.url) ?? (isLocal ? 'local' : 'unknown');
 
         await playlistRepo.addTrack(targetPlaylist.id, {
           title: currentTrack.title,
@@ -209,11 +207,7 @@ export const PlaylistCommand = (): CommandHandler => ({
         }
 
         const foundTrack = result.tracks[0];
-        const foundUrl = foundTrack.url?.toLowerCase() ?? '';
-        let detectedPlatform = 'unknown';
-        if (foundUrl.includes('youtube.com') || foundUrl.includes('youtu.be')) detectedPlatform = 'youtube';
-        else if (foundUrl.includes('spotify.com')) detectedPlatform = 'spotify';
-        else if (foundUrl.includes('soundcloud.com')) detectedPlatform = 'soundcloud';
+        const detectedPlatform = detectPlatformFromUrl(foundTrack.url) ?? 'unknown';
 
         await playlistRepo.addTrack(targetPlaylist.id, {
           title: foundTrack.title,

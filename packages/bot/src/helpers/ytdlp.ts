@@ -34,7 +34,7 @@ const COMMON_ARGS = [
  */
 export async function getAudioStreamUrl(videoUrl: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const args = ['-f', 'bestaudio/best', '--get-url', ...COMMON_ARGS, videoUrl];
+    const args = ['-f', 'bestaudio/best', '--get-url', ...COMMON_ARGS, '--', videoUrl];
 
     log.debug({ videoUrl, args }, 'Resolving audio URL via yt-dlp');
 
@@ -70,7 +70,7 @@ export function streamAudio(videoUrl: string): Promise<PassThrough> {
   return new Promise((resolve, reject) => {
     const passthrough = new PassThrough({ highWaterMark: 1 << 20 }); // 1 MB buffer
 
-    const args = ['-f', 'bestaudio/best', '-o', '-', ...COMMON_ARGS, videoUrl];
+    const args = ['-f', 'bestaudio/best', '-o', '-', ...COMMON_ARGS, '--', videoUrl];
 
     log.debug({ videoUrl }, 'Spawning yt-dlp audio stream');
 

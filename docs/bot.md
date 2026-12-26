@@ -62,6 +62,9 @@ Configure these in `packages/bot/.env`:
 | `DISCORD_CLIENT_SECRET`   | No       | --                   | Discord OAuth2 client secret (enables OAuth login)                            |
 | `DISCORD_REDIRECT_URI`    | No       | auto                 | OAuth2 redirect URI (defaults to `http://localhost:{PORT}/api/auth/callback`) |
 | `JWT_SECRET`              | Yes      | --                   | Unique signing secret of at least 32 characters                               |
+| `LIBRARY_ROOTS`           | No       | `MUSIC_FOLDER_PATH`  | Comma-separated folders that clients may scan, stream and play files from     |
+| `LIBRARY_ALLOWED_USERS`   | No       | --                   | Comma-separated Discord user IDs allowed to scan and stream library folders   |
+| `TRUST_PROXY`             | No       | `false`              | Set to `true` behind a reverse proxy, so rate limits use the real client IP   |
 | `ENVIRONMENT`             | No       | `development`        | Environment name                                                              |
 | `PROTOCOL`                | No       | `http`               | Protocol for external URLs                                                    |
 | `EXTERNAL_DNS_NAME_OR_IP` | No       | --                   | Public hostname or IP                                                         |

@@ -31,7 +31,8 @@ import { ensureUploadDir } from './helpers/fileUpload';
 import { guildLockMiddleware } from './helpers/guildLock';
 import { WebSocketManager } from './helpers/websocket';
 import { tErrors, initI18n } from 'discord-dashboard-shared/localization';
-import { resolveI18nLoadPath } from './helpers/localesPath';
+import { resolveI18nLoadPath, resolveLocaleFile } from './helpers/localesPath';
+import { createApiLimiter, createAuthLimiter } from './helpers/rateLimit';
 
 import { LogMessage } from './types';
 import { startBot } from './bot';
@@ -82,6 +83,8 @@ async function main() {
 
   serverLog.debug('Creating Express application');
   const app = express();
+  // Only believe X-Forwarded-* when a reverse proxy that sets them is in front.
+  if (process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
   serverLog.debug('Registering HTTP middleware');
 
   const requestLogger = serverLog.child({ layer: 'api-request' });
@@ -112,6 +115,7 @@ async function main() {
   app.use(httpMiddleware);
 
   app.use(cors());
+  app.use(createApiLimiter());
   app.use(express.json());
 
   // Content-Security-Policy for browser (web-mode) clients. Tauri enforces its
@@ -138,7 +142,11 @@ async function main() {
     const requestLog = withEndpointLog(req, 'locales').child({ lng, namespace });
     requestLog.debug('Locale bundle requested');
     try {
-      const filePath = path.resolve(localesDir, lng, `${namespace}.json`);
+      const filePath = resolveLocaleFile(localesDir, lng, ns);
+      if (!filePath) {
+        requestLog.warn('Rejected locale path outside the locales directory');
+        return res.status(404).json({ error: 'Translation not found' });
+      }
       const file = await fs.readFile(filePath, 'utf-8');
       res.setHeader('Content-Type', 'application/json');
       res.setHeader('Cache-Control', 'public, max-age=300');
@@ -536,7 +544,7 @@ async function main() {
   });
 
   // Auth routes (Discord OAuth)
-  app.use('/api/auth', authRoutes);
+  app.use('/api/auth', createAuthLimiter(), authRoutes);
 
   // Remove all timed-out / stale instances (admin dashboard action)
   app.delete('/api/instances/stale', requireAuth, async (_req, res) => {

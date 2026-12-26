@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { detectPlatformFromUrl } from 'discord-dashboard-shared';
 import { api, type PlaylistDetail, type PlaylistTrackItem } from '@/lib/api';
 import { useBotStore, type Track } from '@/stores/useBotStore';
 import { formatTime } from '@/lib/utils';
@@ -134,11 +135,7 @@ export default function PlaylistDetailPage() {
     const url = track.url ?? track.filePath ?? '';
     if (!url) return;
 
-    let platform = track.platform ?? 'unknown';
-    const lowerUrl = url.toLowerCase();
-    if (lowerUrl.includes('youtube.com') || lowerUrl.includes('youtu.be')) platform = 'youtube';
-    else if (lowerUrl.includes('spotify.com')) platform = 'spotify';
-    else if (lowerUrl.includes('soundcloud.com')) platform = 'soundcloud';
+    const platform = detectPlatformFromUrl(url) ?? track.platform ?? 'unknown';
 
     await api.addTrackToPlaylist(id, {
       title: track.title,

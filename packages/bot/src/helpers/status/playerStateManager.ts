@@ -6,6 +6,7 @@ import { WebSocketManager } from '../websocket';
 import { v4 as uuidv4 } from 'uuid';
 import path from 'path';
 import fs from 'fs';
+import { LIBRARY_ROOTS, resolveAllowedPath } from '../libraryRoots';
 
 export interface ExtendedPlayerState extends PlayerState {
   guildId: string;
@@ -342,7 +343,15 @@ export class PlayerStateManager {
     return this.queueHistory.get(guildId) || [];
   }
 
-  public async addLocalFile(guildId: string, filePath: string, requestedBy?: string): Promise<boolean> {
+  /**
+   * Queue a file from the bot's own disk. Unless `allowAnyPath` is set, the
+   * file must be an upload or inside one of the configured library roots.
+   */
+  public async addLocalFile(
+    guildId: string,
+    filePath: string,
+    { requestedBy, allowAnyPath = false }: { requestedBy?: string; allowAnyPath?: boolean } = {},
+  ): Promise<boolean> {
     try {
       const queue = this.player.nodes.get(guildId);
       if (!queue) {
@@ -359,13 +368,26 @@ export class PlayerStateManager {
       }
 
       // Only resolve against localFilesPath when the path is relative
-      const fullPath = path.isAbsolute(normalizedPath)
+      const requestedPath = path.isAbsolute(normalizedPath)
         ? path.normalize(normalizedPath)
         : path.resolve(this.localFilesPath, normalizedPath);
 
-      // Verify file exists
-      if (!fs.existsSync(fullPath)) {
-        throw new Error(`Local file not found: ${fullPath}`);
+      let fullPath: string;
+      if (allowAnyPath) {
+        if (!fs.existsSync(requestedPath)) {
+          throw new Error(`Local file not found: ${requestedPath}`);
+        }
+        fullPath = requestedPath;
+      } else {
+        const uploadsDir = await fs.promises.realpath('uploads').catch(() => null);
+        const allowed = await resolveAllowedPath(
+          requestedPath,
+          uploadsDir ? [uploadsDir, ...LIBRARY_ROOTS] : LIBRARY_ROOTS,
+        );
+        if (!allowed) {
+          throw new Error(`Local file not found or not in an allowed folder: ${requestedPath}`);
+        }
+        fullPath = allowed;
       }
 
       // Create a proper file:// URL for the local file
