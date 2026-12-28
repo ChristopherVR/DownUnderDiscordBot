@@ -36,14 +36,14 @@
     "clsx": "^2.1.1",
     "discord-dashboard-shared": "workspace:*",
     "framer-motion": "^15.0.3",
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.8",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.7.3",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -51,12 +51,12 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "autoprefixer": "^10.7.1",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
-    "vite": "^8.4.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
