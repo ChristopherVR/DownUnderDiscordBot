@@ -37,7 +37,7 @@ setup with no separate hosting - see [Bundled Local Bot](#bundled-local-bot).
 ### Prerequisites
 
 - [Rust](https://rustup.rs/) (for building the Tauri shell)
-- [Node.js 22+](https://nodejs.org/)
+- [Node.js 22.18+ or 24.11+](https://nodejs.org/)
 - [pnpm 10+](https://pnpm.io/)
 
 ### Development
@@ -540,8 +540,7 @@ Tauri sidecar, so a user doesn't need a separately-hosted bot at all.
 
 - `packages/bot/scripts/build-sidecar.mjs` produces the artifacts this
   depends on: a bundled `index.js` + a **real** `node_modules` (installed
-  natively per-platform so `better-sqlite3`/`mediaplex` get correct
-  prebuilds), a static `ffmpeg` binary (via `ffmpeg-static`), and a copy of
+  natively per-platform so `mediaplex` gets a correct prebuild), a static `ffmpeg` binary (via `ffmpeg-static`), and a copy of
   the Node.js binary that ran the install (reused as the sidecar itself, so
   its ABI matches the native addons that were just installed). Run
   `pnpm --filter discord-bot run build:sidecar` before a Tauri build that

@@ -1,5 +1,5 @@
 import { getDatabase } from '../client.js';
-import type { PlayHistory } from '../generated/index.js';
+import type { PlayHistory } from '../models.js';
 
 export interface RecordPlayInput {
   guildId: string;
@@ -18,14 +18,12 @@ export class HistoryRepository {
   }
 
   async recordPlay(input: RecordPlayInput): Promise<PlayHistory> {
-    return this.db.playHistory.create({ data: input });
+    return this.db.orm.PlayHistory.create(input);
   }
 
   async markCompleted(id: string): Promise<void> {
-    await this.db.playHistory.update({
-      where: { id },
-      data: { completedAt: new Date() },
-    });
+    const updated = await this.db.orm.PlayHistory.where({ id }).updateAndCount({ completedAt: new Date() });
+    if (updated === 0) throw new Error(`Play history entry ${id} not found`);
   }
 
   async getHistory(
@@ -33,35 +31,39 @@ export class HistoryRepository {
     options: { limit?: number; offset?: number; userId?: string } = {},
   ): Promise<PlayHistory[]> {
     const { limit = 50, offset = 0, userId } = options;
-    return this.db.playHistory.findMany({
-      where: { guildId, ...(userId ? { userId } : {}) },
-      orderBy: { playedAt: 'desc' },
-      take: limit,
-      skip: offset,
-    });
+    return this.db.orm.PlayHistory.where({ guildId, ...(userId ? { userId } : {}) })
+      .orderBy((h) => h.playedAt.desc())
+      .limit(limit)
+      .offset(offset)
+      .all();
   }
 
   async getRecentlyPlayed(guildId: string, limit = 10): Promise<PlayHistory[]> {
-    return this.db.playHistory.findMany({
-      where: { guildId },
-      orderBy: { playedAt: 'desc' },
-      take: limit,
-      distinct: ['url'],
-    });
+    return this.db.orm.PlayHistory.where({ guildId })
+      .orderBy((h) => h.playedAt.desc())
+      .distinct('url')
+      .limit(limit)
+      .all();
   }
 
   async getMostPlayed(guildId: string, limit = 10) {
-    // SQLite doesn't support groupBy well via Prisma, so we use raw query
-    const results = await this.db.$queryRaw<
-      Array<{ url: string; title: string; artist: string | null; platform: string; play_count: number }>
-    >`
+    // The ORM's groupBy can't order by an aggregate, so we use a raw query
+    const plan = this.db.raw.sql`
       SELECT url, title, artist, platform, COUNT(*) as play_count
       FROM PlayHistory
       WHERE guildId = ${guildId}
       GROUP BY url
       ORDER BY play_count DESC
       LIMIT ${limit}
-    `;
-    return results;
+    `
+      .returnsRow({
+        url: { codecId: 'sqlite/text@1', nullable: false },
+        title: { codecId: 'sqlite/text@1', nullable: false },
+        artist: { codecId: 'sqlite/text@1', nullable: true },
+        platform: { codecId: 'sqlite/text@1', nullable: false },
+        play_count: { codecId: 'sqlite/integer@1', nullable: false },
+      })
+      .build();
+    return this.db.query(plan).toArray();
   }
 }

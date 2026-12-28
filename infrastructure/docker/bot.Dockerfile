@@ -16,7 +16,7 @@ COPY packages/shared/ packages/shared/
 RUN pnpm --filter discord-dashboard-shared build
 
 COPY packages/bot/ packages/bot/
-RUN pnpm --filter discord-bot exec prisma generate
+RUN pnpm --filter discord-bot db:generate
 RUN pnpm --filter discord-bot build
 
 # --- Production stage ---
@@ -31,12 +31,8 @@ COPY --from=builder /app/packages/shared/dist/ packages/shared/dist/
 COPY --from=builder /app/packages/bot/package.json packages/bot/
 COPY --from=builder /app/packages/bot/dist/ packages/bot/dist/
 COPY --from=builder /app/packages/bot/prisma/ packages/bot/prisma/
-COPY --from=builder /app/packages/bot/src/database/generated/ packages/bot/src/database/generated/
 
 RUN pnpm install --frozen-lockfile --prod
-
-# Prisma needs the client at runtime
-RUN pnpm --filter discord-bot exec prisma generate
 
 ENV NODE_ENV=production
 ENV FFMPEG_PATH=ffmpeg

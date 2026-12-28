@@ -22,7 +22,7 @@ Multi-stage build optimized for production:
 
 ```
 Base: node:22-alpine
-Purpose: Build shared package, generate Prisma client, compile TypeScript
+Purpose: Build shared package, generate the Prisma contract, compile TypeScript
 Tools: pnpm, python3, make, g++ (for native modules)
 ```
 
@@ -32,7 +32,7 @@ Steps:
 2. Install native build tools
 3. Copy package manifests and install dependencies (`--frozen-lockfile`)
 4. Build the shared package (`packages/shared/`)
-5. Generate Prisma client
+5. Generate the Prisma contract
 6. Build the bot TypeScript to `dist/`
 
 **Stage 2: Runner**
@@ -45,11 +45,10 @@ Additions: FFmpeg (for audio processing)
 
 Steps:
 
-1. Copy built artifacts from builder (dist, prisma schema, generated client)
+1. Copy built artifacts from builder (dist, prisma schema)
 2. Install production-only dependencies
-3. Regenerate Prisma client for the runtime environment
-4. Expose port 3001
-5. Run `node packages/bot/dist/index.js`
+3. Expose port 3001
+4. Run `node packages/bot/dist/index.js`
 
 ### Docker Compose (`infrastructure/docker/docker-compose.yml`)
 

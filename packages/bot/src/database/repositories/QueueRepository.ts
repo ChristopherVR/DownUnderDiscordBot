@@ -1,5 +1,5 @@
 import { getDatabase } from '../client.js';
-import type { QueueSnapshot } from '../generated/index.js';
+import type { QueueSnapshot } from '../models.js';
 
 export interface QueueTrackData {
   title: string;
@@ -28,27 +28,24 @@ export class QueueRepository {
     },
   ): Promise<QueueSnapshot> {
     // Delete old snapshots for this guild (keep only latest)
-    await this.db.queueSnapshot.deleteMany({ where: { guildId } });
+    await this.deleteSnapshots(guildId);
 
-    return this.db.queueSnapshot.create({
-      data: {
-        guildId,
-        currentTrackUrl: data.currentTrackUrl,
-        currentPosition: data.currentPosition ?? 0,
-        volume: data.volume ?? 65,
-        loopMode: data.loopMode ?? 'off',
-        tracks: JSON.stringify(data.tracks),
-        voiceChannelId: data.voiceChannelId,
-        textChannelId: data.textChannelId,
-      },
+    return this.db.orm.QueueSnapshot.create({
+      guildId,
+      currentTrackUrl: data.currentTrackUrl,
+      currentPosition: data.currentPosition ?? 0,
+      volume: data.volume ?? 65,
+      loopMode: data.loopMode ?? 'off',
+      tracks: JSON.stringify(data.tracks),
+      voiceChannelId: data.voiceChannelId,
+      textChannelId: data.textChannelId,
     });
   }
 
   async getLatestSnapshot(guildId: string): Promise<(QueueSnapshot & { parsedTracks: QueueTrackData[] }) | null> {
-    const snapshot = await this.db.queueSnapshot.findFirst({
-      where: { guildId },
-      orderBy: { createdAt: 'desc' },
-    });
+    const snapshot = await this.db.orm.QueueSnapshot.where({ guildId })
+      .orderBy((s) => s.createdAt.desc())
+      .first();
 
     if (!snapshot) return null;
 
@@ -59,6 +56,6 @@ export class QueueRepository {
   }
 
   async deleteSnapshots(guildId: string): Promise<void> {
-    await this.db.queueSnapshot.deleteMany({ where: { guildId } });
+    await this.db.orm.QueueSnapshot.where({ guildId }).deleteAll();
   }
 }

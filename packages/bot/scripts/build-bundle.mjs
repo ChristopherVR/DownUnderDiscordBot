@@ -5,9 +5,9 @@
 //
 // discord-dashboard-shared is a private workspace package (not published to
 // npm) with real runtime code (i18n init), so it's inlined into the bundle
-// rather than left as an external dependency - everything else in
-// package.json's "dependencies" stays external and gets installed normally
-// by npm/pnpm for consumers.
+// rather than left as an external dependency, and so is Prisma (see
+// bundle-core.mjs) - everything else in package.json's "dependencies" stays
+// external and gets installed normally by npm/pnpm for consumers.
 import { writeFile } from 'fs/promises';
 import path from 'path';
 import { bundleBotSource, external, pkg, pkgRoot } from './lib/bundle-core.mjs';
@@ -28,15 +28,9 @@ async function main() {
     type: 'module',
     main: 'index.js',
     bin: { [BIN_NAME]: 'index.js' },
-    files: ['index.js', 'locales', 'prisma', 'prisma.config.ts', '.env.example'],
-    dependencies: {
-      ...Object.fromEntries(external.map((name) => [name, pkg.dependencies[name]])),
-      // Only needed as a CLI for the consumer's own `npx prisma db push` -
-      // not invoked automatically (see comment above `cp` of schema.prisma
-      // in bundle-core.mjs).
-      prisma: pkg.devDependencies.prisma,
-    },
-    engines: pkg.engines ?? { node: '>=22' },
+    files: ['index.js', 'locales', '.env.example'],
+    dependencies: Object.fromEntries(external.map((name) => [name, pkg.dependencies[name]])),
+    engines: pkg.engines,
   };
   await writeFile(path.join(outDir, 'package.json'), JSON.stringify(publishPkg, null, 2) + '\n');
 

@@ -752,7 +752,7 @@ async function main() {
   if (isE2EMode()) {
     try {
       registerTestRoutes(app, {
-        prisma: getDatabase() as unknown as Parameters<typeof registerTestRoutes>[1]['prisma'],
+        db: getDatabase(),
         player: botCtx.player,
         client: botCtx.client,
         wsManager,

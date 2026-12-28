@@ -1,3 +1,4 @@
+import { all } from '@prisma/orm-sqlite/orm-client';
 import { getDatabase } from '../client.js';
 import type { CommandExecution } from 'discord-dashboard-shared';
 
@@ -59,75 +60,84 @@ export class CommandExecutionRepository {
   }
 
   async record(execution: CommandExecution): Promise<void> {
-    await this.db.commandExecution.create({
-      data: {
-        id: execution.id,
-        command: execution.command,
-        arguments: JSON.stringify(execution.arguments),
-        status: execution.status,
-        error: execution.error,
-        result: execution.result !== undefined ? JSON.stringify(execution.result) : null,
-        timestamp: new Date(execution.timestamp),
-      },
+    await this.db.orm.CommandExecution.create({
+      id: execution.id,
+      command: execution.command,
+      arguments: JSON.stringify(execution.arguments),
+      status: execution.status,
+      error: execution.error,
+      result: execution.result !== undefined ? JSON.stringify(execution.result) : null,
+      timestamp: new Date(execution.timestamp),
     });
 
     // Keep the table bounded - this mirrors the previous in-memory cap so
     // command history can't grow forever, while now surviving restarts.
-    const total = await this.db.commandExecution.count();
+    const total = await this.count();
     if (total > MAX_HISTORY_SIZE) {
       const excess = total - MAX_HISTORY_SIZE;
-      const oldest = await this.db.commandExecution.findMany({
-        orderBy: { timestamp: 'asc' },
-        take: excess,
-        select: { id: true },
-      });
-      await this.db.commandExecution.deleteMany({ where: { id: { in: oldest.map((o) => o.id) } } });
+      const oldest = await this.db.orm.CommandExecution.select('id')
+        .orderBy((e) => e.timestamp.asc())
+        .limit(excess)
+        .all();
+      await this.db.orm.CommandExecution.where((e) => e.id.in(oldest.map((o) => o.id))).deleteAll();
     }
   }
 
   async getHistory(filters: CommandHistoryFilters = {}): Promise<CommandExecution[]> {
-    const rows = await this.db.commandExecution.findMany({
-      where: {
-        ...(filters.command ? { command: filters.command } : {}),
-        ...(filters.status ? { status: filters.status } : {}),
-        ...(filters.since ? { timestamp: { gte: new Date(filters.since) } } : {}),
-      },
-      orderBy: { timestamp: 'desc' },
-      ...(filters.limit ? { take: filters.limit } : {}),
-    });
+    const { command, status, since, limit } = filters;
+    const rows = await this.db.orm.CommandExecution.where({
+      ...(command ? { command } : {}),
+      ...(status ? { status } : {}),
+    })
+      .with((q) => !!since && q.where((e) => e.timestamp.gte(new Date(since))))
+      .with((q) => !!limit && q.limit(limit))
+      .orderBy((e) => e.timestamp.desc())
+      .all();
     return rows.map(toCommandExecution);
   }
 
   async getExecution(executionId: string): Promise<CommandExecution | undefined> {
-    const row = await this.db.commandExecution.findUnique({ where: { id: executionId } });
+    const row = await this.db.orm.CommandExecution.first({ id: executionId });
     return row ? toCommandExecution(row) : undefined;
   }
 
   async clearHistory(): Promise<void> {
-    await this.db.commandExecution.deleteMany({});
+    await this.db.orm.CommandExecution.where(all()).deleteAll();
+  }
+
+  private async count(filter: { status?: CommandExecution['status'] } = {}): Promise<number> {
+    const { total } = await this.db.orm.CommandExecution.where(filter).aggregate((a) => ({ total: a.count() }));
+    return total;
   }
 
   async getStats(): Promise<CommandStats> {
     const [totalExecutions, successfulExecutions, failedExecutions, mostUsedRaw] = await Promise.all([
-      this.db.commandExecution.count(),
-      this.db.commandExecution.count({ where: { status: 'success' } }),
-      this.db.commandExecution.count({ where: { status: 'error' } }),
-      // Prisma's groupBy doesn't play well with this SQLite adapter setup
+      this.count(),
+      this.count({ status: 'success' }),
+      this.count({ status: 'error' }),
+      // The ORM's groupBy can't order by an aggregate
       // (see HistoryRepository.getMostPlayed) - raw query instead.
-      this.db.$queryRaw<Array<{ command: string; count: number }>>`
+      this.db.query(
+        this.db.raw.sql`
         SELECT command, COUNT(*) as count
         FROM CommandExecution
         GROUP BY command
         ORDER BY count DESC
         LIMIT 10
-      `,
+      `
+          .returnsRow({
+            command: { codecId: 'sqlite/text@1', nullable: false },
+            count: { codecId: 'sqlite/integer@1', nullable: false },
+          })
+          .build(),
+      ),
     ]);
 
     return {
       totalExecutions,
       successfulExecutions,
       failedExecutions,
-      mostUsedCommands: mostUsedRaw.map((r) => ({ command: r.command, count: Number(r.count) })),
+      mostUsedCommands: mostUsedRaw,
     };
   }
 }

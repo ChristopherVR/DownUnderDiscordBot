@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Packages the bot as a Tauri sidecar for packages/desktop: a bundled JS
-// entry point plus a REAL node_modules (native addons like better-sqlite3
-// and mediaplex installed for whatever OS/arch this script runs on), a
+// entry point plus a REAL node_modules (native addons like mediaplex
+// installed for whatever OS/arch this script runs on), a
 // static ffmpeg binary, and a copy of the Node.js binary that ran this very
 // script (so its ABI matches the native addons `npm install` just fetched).
 //
@@ -90,10 +90,10 @@ async function main() {
   await cp(process.execPath, nodeDest);
   await chmodExecutable(nodeDest);
 
-  // Bundled JS + real node_modules + prisma/locales, as a Tauri resource.
+  // Bundled JS + real node_modules + locales, as a Tauri resource.
   await rm(resourcesBotDir, { recursive: true, force: true });
   await mkdir(resourcesBotDir, { recursive: true });
-  for (const entry of ['index.js', 'node_modules', 'prisma', 'locales', '.env.example']) {
+  for (const entry of ['index.js', 'node_modules', 'locales', '.env.example']) {
     await cp(path.join(sidecarOutDir, entry), path.join(resourcesBotDir, entry), { recursive: true }).catch(() => {});
   }
 

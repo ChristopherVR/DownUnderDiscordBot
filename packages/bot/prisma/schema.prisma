@@ -1,11 +1,13 @@
-generator client {
-  provider = "prisma-client-js"
-  output   = "../src/database/generated"
+// use prisma-8
+
+capabilities {
+  +sqlite3_39
+  +sqliteDriver
 }
 
-datasource db {
-  provider = "sqlite"
-}
+// Index and constraint names are pinned with `map:` because databases created
+// by earlier releases already use them: ensureSchema() skips what exists by
+// name, so a renamed index would be created a second time.
 
 model Guild {
   id                   String            @id // Discord guild ID
@@ -14,8 +16,8 @@ model Guild {
   defaultVolume        Int               @default(65)
   leaveOnEmpty         Boolean           @default(true)
   leaveOnEmptyCooldown Int               @default(300000)
-  createdAt            DateTime          @default(now())
-  updatedAt            DateTime          @updatedAt
+  createdAt            DateTime          @default(now()) @onCreate(now())
+  updatedAt            DateTime          @onCreate(now()) @onUpdate(now())
 
   playlists            Playlist[]
   playHistory          PlayHistory[]
@@ -24,23 +26,23 @@ model Guild {
 }
 
 model Playlist {
-  id          String          @id @default(uuid())
+  id          String          @id @onCreate(uuid())
   guildId     String?
   userId      String
   name        String
   description String?
   isPublic    Boolean         @default(false)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  createdAt   DateTime        @default(now()) @onCreate(now())
+  updatedAt   DateTime        @onCreate(now()) @onUpdate(now())
 
-  guild       Guild?          @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guild       Guild?          @relation(fields: [guildId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false, map: "Playlist_guildId_fkey")
   tracks      PlaylistTrack[]
 
-  @@index([guildId, userId])
+  @@index([guildId, userId], map: "Playlist_guildId_userId_idx")
 }
 
 model PlaylistTrack {
-  id         String   @id @default(uuid())
+  id         String   @id @onCreate(uuid())
   playlistId String
   position   Int
 
@@ -53,16 +55,16 @@ model PlaylistTrack {
   platformId String?
   filePath   String?  // For local files
 
-  addedAt    DateTime @default(now())
+  addedAt    DateTime @default(now()) @onCreate(now())
 
-  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false, map: "PlaylistTrack_playlistId_fkey")
 
-  @@unique([playlistId, position])
-  @@index([playlistId])
+  @@unique([playlistId, position], map: "PlaylistTrack_playlistId_position_key")
+  @@index([playlistId], map: "PlaylistTrack_playlistId_idx")
 }
 
 model PlayHistory {
-  id          String    @id @default(uuid())
+  id          String    @id @onCreate(uuid())
   guildId     String
   userId      String
 
@@ -73,17 +75,17 @@ model PlayHistory {
   platform    String
   platformId  String?
 
-  playedAt    DateTime  @default(now())
+  playedAt    DateTime  @default(now()) @onCreate(now())
   completedAt DateTime?
 
-  guild       Guild     @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guild       Guild     @relation(fields: [guildId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false, map: "PlayHistory_guildId_fkey")
 
-  @@index([guildId, playedAt])
-  @@index([userId])
+  @@index([guildId, playedAt], map: "PlayHistory_guildId_playedAt_idx")
+  @@index([userId], map: "PlayHistory_userId_idx")
 }
 
 model QueueSnapshot {
-  id              String   @id @default(uuid())
+  id              String   @id @onCreate(uuid())
   guildId         String
   currentTrackUrl String?
   currentPosition Int      @default(0)
@@ -92,45 +94,45 @@ model QueueSnapshot {
   tracks          String   // JSON array of track objects
   voiceChannelId  String?
   textChannelId   String?
-  createdAt       DateTime @default(now())
+  createdAt       DateTime @default(now()) @onCreate(now())
 
-  guild           Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guild           Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false, map: "QueueSnapshot_guildId_fkey")
 
-  @@index([guildId, createdAt])
+  @@index([guildId, createdAt], map: "QueueSnapshot_guildId_createdAt_idx")
 }
 
 model UserPreferences {
-  id       String   @id @default(uuid())
+  id       String   @id @onCreate(uuid())
   guildId  String
   userId   String
 
   language String   @default("en")
   volume   Int      @default(65)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
 
-  guild     Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guild     Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false, map: "UserPreferences_guildId_fkey")
 
-  @@unique([guildId, userId])
+  @@unique([guildId, userId], map: "UserPreferences_guildId_userId_key")
 }
 
 model CommandExecution {
-  id        String   @id @default(uuid())
+  id        String   @id @onCreate(uuid())
   command   String
   arguments String   // JSON
   status    String   // "success" | "error" | "pending"
   error     String?
   result    String?  // JSON
-  timestamp DateTime @default(now())
+  timestamp DateTime @default(now()) @onCreate(now())
 
-  @@index([command])
-  @@index([status])
-  @@index([timestamp])
+  @@index([command], map: "CommandExecution_command_idx")
+  @@index([status], map: "CommandExecution_status_idx")
+  @@index([timestamp], map: "CommandExecution_timestamp_idx")
 }
 
 model TrackCache {
-  id        String   @id @default(uuid())
+  id        String   @id @onCreate(uuid())
   platform  String
   platformId String
   title     String
@@ -140,9 +142,9 @@ model TrackCache {
   thumbnail String?
   metadata  String?  // JSON for extra data
 
-  createdAt DateTime @default(now())
-  lastUsed  DateTime @default(now())
+  createdAt DateTime @default(now()) @onCreate(now())
+  lastUsed  DateTime @default(now()) @onCreate(now())
 
-  @@unique([platform, platformId])
-  @@index([lastUsed])
+  @@unique([platform, platformId], map: "TrackCache_platform_platformId_key")
+  @@index([lastUsed], map: "TrackCache_lastUsed_idx")
 }

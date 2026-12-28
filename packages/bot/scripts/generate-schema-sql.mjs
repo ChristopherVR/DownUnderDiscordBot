@@ -3,56 +3,74 @@
 // by ensureSchema()) from prisma/schema.prisma. Run this after changing the
 // Prisma schema so the runtime bootstrap stays faithful to it:
 //
-//   node scripts/generate-schema-sql.mjs
+//   pnpm db:generate
 //
-// It shells out to `prisma migrate diff` to get the canonical CREATE script for
-// an empty database, splits it into statements, and rewrites each CREATE ... to
-// be idempotent (IF NOT EXISTS) so it is safe to run on an already-migrated DB.
+// It has `prisma db init` build a throwaway database from the emitted contract,
+// reads the DDL back out of it, and makes each CREATE ... idempotent
+// (IF NOT EXISTS) so it is safe to run on an existing database.
 import { execFileSync } from 'child_process';
-import { writeFileSync } from 'fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { createRequire } from 'module';
+import { DatabaseSync } from 'node:sqlite';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pkgRoot = path.resolve(__dirname, '..');
-const schemaPath = path.join(pkgRoot, 'prisma', 'schema.prisma');
 const outFile = path.join(pkgRoot, 'src', 'database', 'schema.ts');
 
-const raw = execFileSync('npx', ['prisma', 'migrate', 'diff', '--from-empty', '--to-schema', schemaPath, '--script'], {
-  cwd: pkgRoot,
-  encoding: 'utf-8',
-  shell: process.platform === 'win32',
-});
+const prismaPkgPath = createRequire(import.meta.url).resolve('prisma/package.json');
+const prismaBin = path.join(path.dirname(prismaPkgPath), 'dist', 'prisma.js');
 
-// Split on the `-- CreateTable` / `-- CreateIndex` comment markers, dropping the
-// comments, and normalize each statement into an idempotent form.
-const statements = raw
-  .split(/^--\s.*$/m)
-  .map((chunk) => chunk.trim())
-  .filter(Boolean)
-  .map((stmt) => stmt.replace(/;\s*$/, ''))
-  .map((stmt) =>
-    stmt
-      .replace(/^CREATE TABLE /i, 'CREATE TABLE IF NOT EXISTS ')
-      .replace(/^CREATE INDEX /i, 'CREATE INDEX IF NOT EXISTS ')
-      .replace(/^CREATE UNIQUE INDEX /i, 'CREATE UNIQUE INDEX IF NOT EXISTS '),
-  );
+function readSchemaStatements() {
+  const workDir = mkdtempSync(path.join(os.tmpdir(), 'discord-bot-schema-'));
+  const dbPath = path.join(workDir, 'schema.db');
+  try {
+    execFileSync(process.execPath, [prismaBin, 'db', 'init', '--db', dbPath, '--no-advance-ref'], {
+      cwd: pkgRoot,
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    const db = new DatabaseSync(dbPath, { readOnly: true });
+    try {
+      // Tables first (indexes need them), skipping SQLite's own objects and the
+      // bookkeeping tables the Prisma CLI adds.
+      return db
+        .prepare(
+          `SELECT sql FROM sqlite_master
+           WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND tbl_name NOT LIKE 'prisma\\_%' ESCAPE '\\'
+           ORDER BY type = 'index', name`,
+        )
+        .all()
+        .map((row) => String(row.sql));
+    } finally {
+      db.close();
+    }
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+}
+
+const statements = readSchemaStatements().map((stmt) =>
+  stmt
+    .replace(/^CREATE TABLE /i, 'CREATE TABLE IF NOT EXISTS ')
+    .replace(/^CREATE INDEX /i, 'CREATE INDEX IF NOT EXISTS ')
+    .replace(/^CREATE UNIQUE INDEX /i, 'CREATE UNIQUE INDEX IF NOT EXISTS '),
+);
 
 if (statements.length === 0) {
-  throw new Error('prisma migrate diff produced no statements; aborting');
+  throw new Error('prisma db init created no tables; aborting');
 }
 
 const body = statements.map((stmt) => '  `' + stmt + '`,').join('\n');
 
-const file = `// Idempotent DDL that mirrors prisma/schema.prisma. The bot connects to SQLite
-// through @prisma/adapter-better-sqlite3, which never creates tables on its own -
-// in dev that is handled by \`pnpm db:push\`, but a bundled/standalone bot points
-// at a fresh empty database with no CLI available to push the schema. Running
-// these statements at startup guarantees the tables exist before any query runs.
+const file = `// Idempotent DDL that mirrors prisma/schema.prisma. Opening a SQLite file never
+// creates tables on its own, and a bundled/standalone bot points at a fresh
+// empty database with no Prisma CLI available. Running these statements at
+// startup guarantees the tables exist before any query runs.
 //
 // GENERATED - do not hand-edit the statements. Regenerate after changing
-// schema.prisma with: \`node scripts/generate-schema-sql.mjs\`
-// (it re-derives this list from \`prisma migrate diff\` and re-adds IF NOT EXISTS).
+// schema.prisma with: \`pnpm db:generate\`
 export const SCHEMA_STATEMENTS: string[] = [
 ${body}
 ];

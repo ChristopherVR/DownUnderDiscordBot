@@ -21,7 +21,7 @@ Run from the repo root unless noted. Package manager is **pnpm** (workspaces via
 
 ```bash
 pnpm install              # install deps; builds packages/shared via postinstall
-pnpm db:push              # push Prisma schema to SQLite (packages/bot/prisma/schema.prisma)
+pnpm db:push              # update SQLite to match the Prisma schema (packages/bot/prisma/schema.prisma)
 
 pnpm dev                  # bot in watch mode (tsx) + shared in watch mode
 pnpm dev:desktop          # Tauri dev window + Vite dev server (proxies /api, /ws to :3001)
@@ -44,7 +44,7 @@ Per-package (from a package directory, or `pnpm --filter <name> <script>`; packa
 ```bash
 pnpm --filter discord-bot type-check                 # tsc --noEmit
 pnpm --filter discord-bot test -- path/to.test.ts     # single vitest file
-pnpm --filter discord-bot db:generate                 # regenerate Prisma client after schema.prisma changes
+pnpm --filter discord-bot db:generate                 # re-emit the Prisma contract and startup DDL after schema.prisma changes
 pnpm --filter discord-bot db:studio                   # Prisma Studio GUI
 
 pnpm --filter discord-bot-desktop dev:web              # frontend only, no Rust/Tauri required
@@ -108,7 +108,7 @@ The bot has an inert-by-default test-mode runtime in `packages/bot/src/testMode/
 
 - Shared `Track` type uses `thumbnail` (not `cover`).
 - `useRef<T>()` under React 19 strict mode needs an explicit argument: `useRef<T>(undefined)`.
-- `packages/bot/src/database/generated/` is generated Prisma client output, don't hand-edit; run `pnpm --filter discord-bot db:generate` after schema changes. It's also excluded from oxlint.
+- `packages/bot/src/database/generated/` is generated Prisma contract output, don't hand-edit; run `pnpm --filter discord-bot db:generate` after schema changes. It's also excluded from oxlint.
 - Desktop path alias `@/*` maps to `packages/desktop/src/*` (see `tsconfig.json`).
 - Windows shells: quote paths containing backslashes.
 - No em dashes anywhere in this repo: code, comments, docs, commit messages. Use a comma, period, parentheses, or a hyphen instead.
