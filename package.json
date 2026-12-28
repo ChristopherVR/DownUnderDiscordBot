@@ -28,7 +28,6 @@
     "format:check": "oxfmt --check \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "db:generate": "pnpm --filter discord-bot db:generate",
     "db:push": "pnpm --filter discord-bot db:push",
-    "db:migrate": "pnpm --filter discord-bot db:migrate",
     "db:studio": "pnpm --filter discord-bot db:studio",
     "clean": "rm -rf packages/bot/dist packages/shared/dist packages/desktop/dist",
     "clean:windows": "if exist packages\\bot\\dist rmdir /s /q packages\\bot\\dist && if exist packages\\shared\\dist rmdir /s /q packages\\shared\\dist",

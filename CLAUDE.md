@@ -29,6 +29,6 @@ Package-specific notes live in `packages/bot/CLAUDE.md` and `packages/desktop/CL
 ## Other conventions
 
 - Shared `Track` type uses `thumbnail` (not `cover`).
-- `packages/bot/src/database/generated/` is generated Prisma client output, don't hand-edit; run `pnpm --filter discord-bot db:generate` after schema changes. It's also excluded from oxlint.
+- `packages/bot/src/database/generated/` is generated Prisma contract output, don't hand-edit; run `pnpm --filter discord-bot db:generate` after schema changes. It's also excluded from oxlint.
 - Windows shells: quote paths containing backslashes.
 - No em dashes anywhere in this repo: code, comments, docs, commit messages. Use a comma, period, parentheses, or a hyphen instead.

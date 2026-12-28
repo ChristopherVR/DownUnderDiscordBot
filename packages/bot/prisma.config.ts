@@ -1,12 +1,13 @@
 import 'dotenv/config';
-import { defineConfig } from 'prisma/config';
+import { defineConfig as ormConfig } from '@prisma/orm-sqlite/config';
+import { definePrismaConfig } from 'prisma/config';
+import { databasePath } from './src/database/path';
 
-export default defineConfig({
-  datasource: {
-    // `prisma generate` only needs a schema, not a live DB connection - a
-    // hard requirement here (e.g. via prisma/config's `env()` helper, which
-    // throws when the var is unset) breaks `postinstall: prisma generate`
-    // on a fresh clone/install before `.env` has been configured.
-    url: process.env.DATABASE_URL ?? 'file:./data/bot.db',
-  },
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: './prisma/schema.prisma',
+    // Gitignored, and re-emitted by `pnpm db:generate` (run on postinstall).
+    output: './src/database/generated',
+    db: { connection: databasePath(process.env.DATABASE_URL || 'file:./data/bot.db') },
+  }),
 });

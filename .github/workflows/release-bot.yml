@@ -32,8 +32,8 @@ jobs:
       - name: Build shared package
         run: pnpm --filter discord-dashboard-shared build
 
-      - name: Generate Prisma client
-        run: pnpm --filter discord-bot exec prisma generate
+      - name: Generate database contract
+        run: pnpm --filter discord-bot db:generate
 
       - name: Type-check bot
         run: pnpm --filter discord-bot type-check

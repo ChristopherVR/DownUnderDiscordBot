@@ -1,5 +1,5 @@
 import { getDatabase } from '../client.js';
-import type { TrackCache } from '../generated/index.js';
+import type { TrackCache } from '../models.js';
 
 export interface CacheTrackInput {
   platform: string;
@@ -18,26 +18,19 @@ export class TrackCacheRepository {
   }
 
   async get(platform: string, platformId: string): Promise<TrackCache | null> {
-    const cached = await this.db.trackCache.findUnique({
-      where: { platform_platformId: { platform, platformId } },
-    });
+    const cached = await this.db.orm.TrackCache.first({ platform, platformId });
 
     if (cached) {
       // Update lastUsed
-      await this.db.trackCache.update({
-        where: { id: cached.id },
-        data: { lastUsed: new Date() },
-      });
+      await this.db.orm.TrackCache.where({ id: cached.id }).updateAll({ lastUsed: new Date() });
     }
 
     return cached;
   }
 
   async set(input: CacheTrackInput): Promise<TrackCache> {
-    return this.db.trackCache.upsert({
-      where: {
-        platform_platformId: { platform: input.platform, platformId: input.platformId },
-      },
+    return this.db.orm.TrackCache.upsert({
+      conflictOn: ['platform', 'platformId'],
       create: {
         ...input,
         metadata: input.metadata ? JSON.stringify(input.metadata) : null,
@@ -58,10 +51,6 @@ export class TrackCacheRepository {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - maxAgeDays);
 
-    const result = await this.db.trackCache.deleteMany({
-      where: { lastUsed: { lt: cutoff } },
-    });
-
-    return result.count;
+    return this.db.orm.TrackCache.where((t) => t.lastUsed.lt(cutoff)).deleteAndCount();
   }
 }

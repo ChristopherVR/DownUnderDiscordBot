@@ -1,234 +1,84 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-const mockTrackCache = {
-  findUnique: vi.fn(),
-  update: vi.fn(),
-  upsert: vi.fn(),
-  deleteMany: vi.fn(),
-};
-
-const mockDb = {
-  trackCache: mockTrackCache,
-};
-
-vi.mock('../../../src/database/client.js', () => ({
-  getDatabase: () => mockDb,
-}));
-
+import { describe, it, expect } from 'vitest';
 import { TrackCacheRepository } from '../../../src/database/repositories/TrackCacheRepository';
+import { useTestDatabase } from '../../helpers/database';
 
 describe('TrackCacheRepository', () => {
-  let repo: TrackCacheRepository;
+  const { exec } = useTestDatabase();
+  const repo = new TrackCacheRepository();
+  const input = { platform: 'youtube', platformId: 'yt-1', title: 'Song', duration: 200, url: 'https://yt/1' };
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    repo = new TrackCacheRepository();
-  });
+  const age = (platformId: string, days: number) =>
+    exec(
+      `UPDATE TrackCache SET lastUsed = '${new Date(Date.now() - days * 86_400_000).toISOString()}' WHERE platformId = '${platformId}'`,
+    );
 
   describe('get', () => {
-    it('should return cached track and update lastUsed when found', async () => {
-      const cached = {
-        id: 'tc-1',
-        platform: 'youtube',
-        platformId: 'abc123',
-        title: 'Test Song',
-        artist: 'Test Artist',
-        duration: 240,
-        url: 'https://youtube.com/watch?v=abc123',
-        thumbnail: 'https://img.com/abc.jpg',
-        metadata: null,
-        createdAt: new Date(),
-        lastUsed: new Date('2026-01-01'),
-      };
+    it('should return the cached track and update lastUsed', async () => {
+      const cached = await repo.set(input);
+      age('yt-1', 10);
 
-      mockTrackCache.findUnique.mockResolvedValue(cached);
-      mockTrackCache.update.mockResolvedValue({ ...cached, lastUsed: new Date() });
+      await repo.get('youtube', 'yt-1');
 
-      const result = await repo.get('youtube', 'abc123');
-
-      expect(mockTrackCache.findUnique).toHaveBeenCalledWith({
-        where: { platform_platformId: { platform: 'youtube', platformId: 'abc123' } },
-      });
-      expect(mockTrackCache.update).toHaveBeenCalledWith({
-        where: { id: 'tc-1' },
-        data: { lastUsed: expect.any(Date) },
-      });
-      expect(result).toEqual(cached);
+      const { lastUsed, ...rest } = (await repo.get('youtube', 'yt-1'))!;
+      expect(rest).toEqual({ ...cached, lastUsed: undefined });
+      expect(Date.now() - lastUsed.getTime()).toBeLessThan(60_000);
     });
 
-    it('should return null and not update lastUsed when not found', async () => {
-      mockTrackCache.findUnique.mockResolvedValue(null);
-
-      const result = await repo.get('youtube', 'nonexistent');
-
-      expect(mockTrackCache.findUnique).toHaveBeenCalledWith({
-        where: { platform_platformId: { platform: 'youtube', platformId: 'nonexistent' } },
-      });
-      expect(mockTrackCache.update).not.toHaveBeenCalled();
-      expect(result).toBeNull();
+    it('should match both platform and platformId', async () => {
+      await repo.set(input);
+      expect(await repo.get('spotify', 'yt-1')).toBeNull();
+      expect(await repo.get('youtube', 'yt-2')).toBeNull();
     });
   });
 
   describe('set', () => {
-    it('should upsert a track cache entry without metadata', async () => {
-      const input = {
-        platform: 'youtube',
-        platformId: 'abc123',
-        title: 'Test Song',
-        artist: 'Test Artist',
-        duration: 240,
-        url: 'https://youtube.com/watch?v=abc123',
-        thumbnail: 'https://img.com/abc.jpg',
-      };
-
-      const expected = { id: 'tc-1', ...input, metadata: null, createdAt: new Date(), lastUsed: new Date() };
-      mockTrackCache.upsert.mockResolvedValue(expected);
-
-      const result = await repo.set(input);
-
-      expect(mockTrackCache.upsert).toHaveBeenCalledWith({
-        where: {
-          platform_platformId: { platform: 'youtube', platformId: 'abc123' },
-        },
-        create: {
-          ...input,
-          metadata: null,
-        },
-        update: {
-          title: 'Test Song',
-          artist: 'Test Artist',
-          duration: 240,
-          url: 'https://youtube.com/watch?v=abc123',
-          thumbnail: 'https://img.com/abc.jpg',
-          metadata: null,
-          lastUsed: expect.any(Date),
-        },
-      });
-      expect(result).toEqual(expected);
-    });
-
-    it('should upsert a track cache entry with metadata as JSON', async () => {
-      const input = {
-        platform: 'spotify',
-        platformId: 'sp-456',
-        title: 'Spotify Song',
-        duration: 180,
-        url: 'https://open.spotify.com/track/sp-456',
-        metadata: { albumName: 'Test Album', trackNumber: 3 },
-      };
-
-      const expectedMetadata = JSON.stringify({ albumName: 'Test Album', trackNumber: 3 });
-      const expected = {
-        id: 'tc-2',
+    it('should create an entry without optional fields', async () => {
+      expect(await repo.set(input)).toEqual({
         ...input,
-        metadata: expectedMetadata,
-        createdAt: new Date(),
-        lastUsed: new Date(),
-      };
-      mockTrackCache.upsert.mockResolvedValue(expected);
-
-      const result = await repo.set(input);
-
-      expect(mockTrackCache.upsert).toHaveBeenCalledWith({
-        where: {
-          platform_platformId: { platform: 'spotify', platformId: 'sp-456' },
-        },
-        create: {
-          ...input,
-          metadata: expectedMetadata,
-        },
-        update: {
-          title: 'Spotify Song',
-          artist: undefined,
-          duration: 180,
-          url: 'https://open.spotify.com/track/sp-456',
-          thumbnail: undefined,
-          metadata: expectedMetadata,
-          lastUsed: expect.any(Date),
-        },
+        id: expect.any(String),
+        artist: null,
+        thumbnail: null,
+        metadata: null,
+        createdAt: expect.any(Date),
+        lastUsed: expect.any(Date),
       });
-      expect(result).toEqual(expected);
     });
 
-    it('should handle input without optional fields', async () => {
-      const input = {
-        platform: 'soundcloud',
-        platformId: 'sc-789',
-        title: 'SC Song',
-        duration: 300,
-        url: 'https://soundcloud.com/artist/sc-song',
-      };
+    it('should update the existing entry for the same platform and id', async () => {
+      const first = await repo.set({ ...input, artist: 'Artist' });
+      const second = await repo.set({ ...input, title: 'Renamed', thumbnail: 't.png', metadata: { views: 1 } });
 
-      mockTrackCache.upsert.mockResolvedValue({ id: 'tc-3', ...input });
-
-      await repo.set(input);
-
-      expect(mockTrackCache.upsert).toHaveBeenCalledWith({
-        where: {
-          platform_platformId: { platform: 'soundcloud', platformId: 'sc-789' },
-        },
-        create: {
-          ...input,
-          metadata: null,
-        },
-        update: {
-          title: 'SC Song',
-          artist: undefined,
-          duration: 300,
-          url: 'https://soundcloud.com/artist/sc-song',
-          thumbnail: undefined,
-          metadata: null,
-          lastUsed: expect.any(Date),
-        },
+      expect(second).toMatchObject({
+        id: first.id,
+        title: 'Renamed',
+        artist: 'Artist',
+        thumbnail: 't.png',
+        metadata: '{"views":1}',
       });
     });
   });
 
   describe('cleanup', () => {
-    it('should delete entries older than the default 30 days', async () => {
-      const now = new Date('2026-03-16T00:00:00Z');
-      vi.setSystemTime(now);
+    it('should delete entries unused for 30 days by default', async () => {
+      await repo.set(input);
+      await repo.set({ ...input, platformId: 'yt-2' });
+      age('yt-1', 31);
+      age('yt-2', 29);
 
-      mockTrackCache.deleteMany.mockResolvedValue({ count: 5 });
-
-      const result = await repo.cleanup();
-
-      expect(mockTrackCache.deleteMany).toHaveBeenCalledWith({
-        where: { lastUsed: { lt: expect.any(Date) } },
-      });
-
-      const calledDate = mockTrackCache.deleteMany.mock.calls[0][0].where.lastUsed.lt as Date;
-      const expectedCutoff = new Date('2026-02-14T00:00:00Z');
-      expect(calledDate.getTime()).toBe(expectedCutoff.getTime());
-
-      expect(result).toBe(5);
-
-      vi.useRealTimers();
+      expect(await repo.cleanup()).toBe(1);
+      expect(await repo.get('youtube', 'yt-1')).toBeNull();
+      expect(await repo.get('youtube', 'yt-2')).not.toBeNull();
     });
 
-    it('should delete entries older than a custom number of days', async () => {
-      const now = new Date('2026-03-16T00:00:00Z');
-      vi.setSystemTime(now);
-
-      mockTrackCache.deleteMany.mockResolvedValue({ count: 2 });
-
-      const result = await repo.cleanup(7);
-
-      const calledDate = mockTrackCache.deleteMany.mock.calls[0][0].where.lastUsed.lt as Date;
-      const expectedCutoff = new Date('2026-03-09T00:00:00Z');
-      expect(calledDate.getTime()).toBe(expectedCutoff.getTime());
-
-      expect(result).toBe(2);
-
-      vi.useRealTimers();
+    it('should accept a custom number of days', async () => {
+      await repo.set(input);
+      age('yt-1', 8);
+      expect(await repo.cleanup(7)).toBe(1);
     });
 
-    it('should return 0 when no entries are deleted', async () => {
-      mockTrackCache.deleteMany.mockResolvedValue({ count: 0 });
-
-      const result = await repo.cleanup();
-
-      expect(result).toBe(0);
+    it('should return 0 when nothing is old enough', async () => {
+      await repo.set(input);
+      expect(await repo.cleanup()).toBe(0);
     });
   });
 });

@@ -5,9 +5,11 @@
  * Both routes respond with 404 when `E2E !== 'true'` so they cannot be hit
  * accidentally in production.
  */
+import { all } from '@prisma/orm-sqlite/orm-client';
 import type { Express, Request, Response } from 'express';
 import type { Client } from 'discord.js';
 import type { Player } from 'discord-player';
+import type { Database } from '../database/client.js';
 import { createLogger } from '../helpers/logger.js';
 import type { PlayerStateManager } from '../helpers/status/playerStateManager';
 import type { WebSocketManager } from '../helpers/websocket';
@@ -18,56 +20,44 @@ import { seedDiscordCache } from './discordStub.js';
 const log = createLogger('test-routes');
 
 export interface TestRouteDeps {
-  prisma: {
-    playlistTrack: { deleteMany: (args?: unknown) => Promise<unknown> };
-    playlist: { deleteMany: (args?: unknown) => Promise<unknown>; create: (args: unknown) => Promise<unknown> };
-    playHistory: { deleteMany: (args?: unknown) => Promise<unknown> };
-    queueSnapshot: { deleteMany: (args?: unknown) => Promise<unknown> };
-    userPreferences: { deleteMany: (args?: unknown) => Promise<unknown> };
-    trackCache: { deleteMany: (args?: unknown) => Promise<unknown> };
-    guild: {
-      deleteMany: (args?: unknown) => Promise<unknown>;
-      upsert: (args: unknown) => Promise<unknown>;
-    };
-  };
+  db: Database;
   player: Player;
   client: Client;
   wsManager: WebSocketManager;
   playerStateManager: PlayerStateManager;
 }
 
-async function truncateAll(prisma: TestRouteDeps['prisma']): Promise<void> {
+async function truncateAll(db: Database): Promise<void> {
   // FK-safe deletion order: children before parents.
-  await prisma.playlistTrack.deleteMany({});
-  await prisma.playlist.deleteMany({});
-  await prisma.playHistory.deleteMany({});
-  await prisma.queueSnapshot.deleteMany({});
-  await prisma.userPreferences.deleteMany({});
-  await prisma.trackCache.deleteMany({});
-  await prisma.guild.deleteMany({});
+  await db.orm.PlaylistTrack.where(all()).deleteAll();
+  await db.orm.Playlist.where(all()).deleteAll();
+  await db.orm.PlayHistory.where(all()).deleteAll();
+  await db.orm.QueueSnapshot.where(all()).deleteAll();
+  await db.orm.UserPreferences.where(all()).deleteAll();
+  await db.orm.TrackCache.where(all()).deleteAll();
+  await db.orm.Guild.where(all()).deleteAll();
 }
 
-async function seedDatabase(prisma: TestRouteDeps['prisma']): Promise<void> {
+async function seedDatabase(db: Database): Promise<void> {
   // Seed the canonical test guild
   for (const guild of FIXTURE_GUILDS) {
-    await prisma.guild.upsert({
-      where: { id: guild.id },
+    await db.orm.Guild.upsert({
       create: { id: guild.id, name: guild.name },
       update: { name: guild.name },
     });
   }
 
   // Seed one playlist with 2 tracks
-  await prisma.playlist.create({
-    data: {
-      id: FIXTURE_PLAYLIST.id,
-      guildId: FIXTURE_GUILDS[0]?.id,
-      userId: 'local',
-      name: FIXTURE_PLAYLIST.name,
-      description: FIXTURE_PLAYLIST.description,
-      isPublic: false,
-      tracks: {
-        create: FIXTURE_PLAYLIST.trackIds.map((trackId, index) => {
+  await db.orm.Playlist.create({
+    id: FIXTURE_PLAYLIST.id,
+    guildId: FIXTURE_GUILDS[0]?.id,
+    userId: 'local',
+    name: FIXTURE_PLAYLIST.name,
+    description: FIXTURE_PLAYLIST.description,
+    isPublic: false,
+    tracks: (tracks) =>
+      tracks.create(
+        FIXTURE_PLAYLIST.trackIds.map((trackId, index) => {
           const t = FIXTURE_TRACK_BY_ID[trackId] ?? FIXTURE_TRACKS[0];
           return {
             position: index,
@@ -80,8 +70,7 @@ async function seedDatabase(prisma: TestRouteDeps['prisma']): Promise<void> {
             platformId: t.id,
           };
         }),
-      },
-    },
+      ),
   });
 }
 
@@ -107,15 +96,15 @@ export function registerTestRoutes(app: Express, deps: TestRouteDeps): void {
       // 2. Reset in-memory player state
       deps.playerStateManager.cleanup();
 
-      // 3. Truncate Prisma tables
-      await truncateAll(deps.prisma);
+      // 3. Truncate the database tables
+      await truncateAll(deps.db);
 
       // 4. Re-seed Discord cache (cheap - pure in-memory) so the canonical
       //    fixture guilds remain visible to subsequent tests.
       seedDiscordCache(deps.client, FIXTURES);
 
       // 5. Re-seed the database to the canonical fixture state.
-      await seedDatabase(deps.prisma);
+      await seedDatabase(deps.db);
 
       log.info('E2E /test/reset completed');
       res.json({ ok: true });
@@ -129,9 +118,9 @@ export function registerTestRoutes(app: Express, deps: TestRouteDeps): void {
     try {
       // Idempotent seed: truncate anything left over from a previous reset,
       // then re-seed.
-      await truncateAll(deps.prisma);
+      await truncateAll(deps.db);
       seedDiscordCache(deps.client, FIXTURES);
-      await seedDatabase(deps.prisma);
+      await seedDatabase(deps.db);
 
       log.info('E2E /test/seed completed');
       res.json({ ok: true, fixtures: { guilds: FIXTURE_GUILDS.length, tracks: FIXTURE_TRACKS.length } });

@@ -49,7 +49,7 @@ Configure these in `packages/bot/.env`:
 | `GUILD_ID`                | Yes      | --                   | Discord server (guild) ID for command registration                            |
 | `PORT`                    | No       | `3000`               | HTTP/WebSocket server port (`.env.example` uses 3001)                         |
 | `HOST`                    | No       | `localhost`          | Server bind address                                                           |
-| `DATABASE_URL`            | No       | `file:./data/bot.db` | SQLite database file path (Prisma format)                                     |
+| `DATABASE_URL`            | No       | `file:./data/bot.db` | SQLite database file path, `file:` optional                                   |
 | `FFMPEG_PATH`             | No       | `ffmpeg`             | Path to FFmpeg binary                                                         |
 | `MUSIC_FOLDER_PATH`       | No       | --                   | Default local music folder to scan                                            |
 | `MUSIC_CHANNEL_ID`        | No       | --                   | Discord channel ID for music notifications                                    |
@@ -389,7 +389,13 @@ The server sends a heartbeat ping every 30 seconds. Dead connections are automat
 
 ## Database Schema
 
-The bot uses SQLite via Prisma ORM. Schema is defined in `packages/bot/prisma/schema.prisma`.
+The bot uses SQLite via Prisma 8, on Node's built-in `node:sqlite` driver. Prisma's SQLite support is Early Access, so its packages are pinned with `~` and have to be bumped together, by hand. Schema is defined in `packages/bot/prisma/schema.prisma`.
+
+At startup the bot creates any missing tables and indexes itself (`ensureSchema()`), so a new database needs no command. It never changes a table that exists, so databases from releases that used Prisma 7 keep working as they are.
+
+`pnpm db:push` refuses to run on a database from a Prisma 7 release, because it would have to rebuild the date columns. Don't pass the `--delete` flags it suggests: they drop the stored dates. The same goes for a schema change that has to reach existing databases, which needs its own idempotent `ALTER TABLE` in `ensureSchema()`.
+
+Every top-level query runs one at a time (`serializeActivities.ts`), because a SQLite transaction uses a second connection and would otherwise block the process. Inside `db.transaction()`, only query through the `tx` it passes in.
 
 ### Models
 
@@ -512,9 +518,8 @@ Located in `packages/bot/src/database/repositories/`:
 ### Database Commands
 
 ```bash
-pnpm db:generate   # Regenerate Prisma client after schema changes
-pnpm db:push       # Push schema to SQLite (no migration history)
-pnpm db:migrate    # Create and apply a migration
+pnpm db:generate   # Re-emit the contract and startup DDL after schema changes
+pnpm db:push       # Update an existing SQLite file to match the schema
 pnpm db:studio     # Open Prisma Studio web GUI
 ```
 
@@ -635,8 +640,8 @@ packages/bot/
 │   │   ├── volume.ts          # Volume control
 │   │   └── ...                # 20 more commands
 │   ├── database/
-│   │   ├── client.ts          # Prisma singleton
-│   │   ├── generated/         # Generated Prisma client
+│   │   ├── client.ts          # Prisma client singleton
+│   │   ├── generated/         # Generated Prisma contract
 │   │   └── repositories/      # Data access layer
 │   ├── extractors/
 │   │   ├── index.ts           # Platform extractor registration

@@ -58,8 +58,8 @@ jobs:
       - name: Build shared package
         run: pnpm --filter discord-dashboard-shared build
 
-      - name: Generate Prisma client
-        run: pnpm --filter discord-bot exec prisma generate
+      - name: Generate database contract
+        run: pnpm --filter discord-bot db:generate
 
       - name: Type-check bot
         run: pnpm --filter discord-bot type-check
@@ -86,8 +86,8 @@ jobs:
       - name: Build shared package
         run: pnpm --filter discord-dashboard-shared build
 
-      - name: Generate Prisma client
-        run: pnpm --filter discord-bot exec prisma generate
+      - name: Generate database contract
+        run: pnpm --filter discord-bot db:generate
 
       - name: Build bot
         run: pnpm --filter discord-bot build
@@ -196,8 +196,8 @@ jobs:
       - name: Build shared package
         run: pnpm --filter discord-dashboard-shared build
 
-      - name: Generate Prisma client
-        run: pnpm --filter discord-bot exec prisma generate
+      - name: Generate database contract
+        run: pnpm --filter discord-bot db:generate
 
       - name: Run bot tests
         run: pnpm --filter discord-bot test
@@ -243,14 +243,8 @@ jobs:
       - name: Build shared package
         run: pnpm --filter discord-dashboard-shared build
 
-      - name: Generate Prisma client
-        run: pnpm --filter discord-bot exec prisma generate
-
-      - name: Push Prisma schema (E2E database)
-        working-directory: packages/bot
-        run: npx prisma db push
-        env:
-          DATABASE_URL: file:./prisma/e2e.db
+      - name: Generate database contract
+        run: pnpm --filter discord-bot db:generate
 
       - name: Install Playwright browsers
         run: pnpm --filter discord-bot-e2e exec playwright install --with-deps chromium

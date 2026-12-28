@@ -1,200 +1,66 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-const mockGuild = {
-  upsert: vi.fn(),
-  findUnique: vi.fn(),
-  update: vi.fn(),
-};
-
-const mockDb = {
-  guild: mockGuild,
-};
-
-vi.mock('../../../src/database/client.js', () => ({
-  getDatabase: () => mockDb,
-}));
-
+import { describe, it, expect } from 'vitest';
 import { GuildRepository } from '../../../src/database/repositories/GuildRepository';
+import { useTestDatabase } from '../../helpers/database';
 
 describe('GuildRepository', () => {
-  let repo: GuildRepository;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    repo = new GuildRepository();
-  });
+  useTestDatabase();
+  const repo = new GuildRepository();
 
   describe('findOrCreate', () => {
-    it('should upsert a guild with the given id and name', async () => {
-      const expected = {
+    it('should create a guild with the schema defaults', async () => {
+      const guild = await repo.findOrCreate('guild-1', 'Test Guild');
+
+      expect(guild).toEqual({
         id: 'guild-1',
-        name: 'Test Server',
+        name: 'Test Guild',
         preferredLanguage: 'en',
         defaultVolume: 65,
         leaveOnEmpty: true,
         leaveOnEmptyCooldown: 300000,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      mockGuild.upsert.mockResolvedValue(expected);
-
-      const result = await repo.findOrCreate('guild-1', 'Test Server');
-
-      expect(mockGuild.upsert).toHaveBeenCalledWith({
-        where: { id: 'guild-1' },
-        create: { id: 'guild-1', name: 'Test Server' },
-        update: { name: 'Test Server' },
+        createdAt: expect.any(Date),
+        updatedAt: expect.any(Date),
       });
-      expect(result).toEqual(expected);
     });
 
-    it('should update the name if guild already exists', async () => {
-      const expected = {
-        id: 'guild-1',
-        name: 'Updated Server Name',
-        preferredLanguage: 'en',
-        defaultVolume: 65,
-        leaveOnEmpty: true,
-        leaveOnEmptyCooldown: 300000,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      mockGuild.upsert.mockResolvedValue(expected);
+    it('should update only the name if guild already exists', async () => {
+      await repo.findOrCreate('guild-1', 'Old Name');
+      await repo.updateSettings('guild-1', { defaultVolume: 80 });
 
-      const result = await repo.findOrCreate('guild-1', 'Updated Server Name');
+      const guild = await repo.findOrCreate('guild-1', 'New Name');
 
-      expect(mockGuild.upsert).toHaveBeenCalledWith({
-        where: { id: 'guild-1' },
-        create: { id: 'guild-1', name: 'Updated Server Name' },
-        update: { name: 'Updated Server Name' },
-      });
-      expect(result).toEqual(expected);
+      expect(guild).toMatchObject({ name: 'New Name', defaultVolume: 80 });
     });
   });
 
   describe('findById', () => {
     it('should return a guild when found', async () => {
-      const expected = {
-        id: 'guild-1',
-        name: 'Test Server',
-        preferredLanguage: 'en',
-        defaultVolume: 65,
-        leaveOnEmpty: true,
-        leaveOnEmptyCooldown: 300000,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      mockGuild.findUnique.mockResolvedValue(expected);
-
-      const result = await repo.findById('guild-1');
-
-      expect(mockGuild.findUnique).toHaveBeenCalledWith({ where: { id: 'guild-1' } });
-      expect(result).toEqual(expected);
+      const created = await repo.findOrCreate('guild-1', 'Test Guild');
+      expect(await repo.findById('guild-1')).toEqual(created);
     });
 
     it('should return null when guild does not exist', async () => {
-      mockGuild.findUnique.mockResolvedValue(null);
-
-      const result = await repo.findById('nonexistent');
-
-      expect(mockGuild.findUnique).toHaveBeenCalledWith({ where: { id: 'nonexistent' } });
-      expect(result).toBeNull();
+      expect(await repo.findById('missing')).toBeNull();
     });
   });
 
   describe('updateSettings', () => {
-    it('should update the default volume', async () => {
-      const expected = {
-        id: 'guild-1',
-        name: 'Test Server',
-        preferredLanguage: 'en',
-        defaultVolume: 80,
-        leaveOnEmpty: true,
-        leaveOnEmptyCooldown: 300000,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      mockGuild.update.mockResolvedValue(expected);
+    it.each([
+      { defaultVolume: 0 },
+      { preferredLanguage: 'fr' },
+      { leaveOnEmpty: false, leaveOnEmptyCooldown: 60000 },
+      { defaultVolume: 100, preferredLanguage: 'de', leaveOnEmpty: false, leaveOnEmptyCooldown: 0 },
+    ])('should change %o and nothing else', async (settings) => {
+      const before = await repo.findOrCreate('guild-1', 'Test Guild');
 
-      const result = await repo.updateSettings('guild-1', { defaultVolume: 80 });
+      const updated = await repo.updateSettings('guild-1', settings);
 
-      expect(mockGuild.update).toHaveBeenCalledWith({
-        where: { id: 'guild-1' },
-        data: { defaultVolume: 80 },
-      });
-      expect(result).toEqual(expected);
+      expect(updated).toEqual({ ...before, ...settings, updatedAt: expect.any(Date) });
+      expect(updated.updatedAt.getTime()).toBeGreaterThanOrEqual(before.updatedAt.getTime());
+      expect(await repo.findById('guild-1')).toEqual(updated);
     });
 
-    it('should update the preferred language', async () => {
-      const expected = {
-        id: 'guild-1',
-        name: 'Test Server',
-        preferredLanguage: 'ja',
-        defaultVolume: 65,
-        leaveOnEmpty: true,
-        leaveOnEmptyCooldown: 300000,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      mockGuild.update.mockResolvedValue(expected);
-
-      const result = await repo.updateSettings('guild-1', { preferredLanguage: 'ja' });
-
-      expect(mockGuild.update).toHaveBeenCalledWith({
-        where: { id: 'guild-1' },
-        data: { preferredLanguage: 'ja' },
-      });
-      expect(result).toEqual(expected);
-    });
-
-    it('should update leave on empty settings', async () => {
-      const expected = {
-        id: 'guild-1',
-        name: 'Test Server',
-        preferredLanguage: 'en',
-        defaultVolume: 65,
-        leaveOnEmpty: false,
-        leaveOnEmptyCooldown: 600000,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      mockGuild.update.mockResolvedValue(expected);
-
-      const result = await repo.updateSettings('guild-1', {
-        leaveOnEmpty: false,
-        leaveOnEmptyCooldown: 600000,
-      });
-
-      expect(mockGuild.update).toHaveBeenCalledWith({
-        where: { id: 'guild-1' },
-        data: { leaveOnEmpty: false, leaveOnEmptyCooldown: 600000 },
-      });
-      expect(result).toEqual(expected);
-    });
-
-    it('should update multiple settings at once', async () => {
-      const settings = {
-        defaultVolume: 50,
-        preferredLanguage: 'fr',
-        leaveOnEmpty: true,
-        leaveOnEmptyCooldown: 120000,
-      };
-      const expected = {
-        id: 'guild-1',
-        name: 'Test Server',
-        ...settings,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      mockGuild.update.mockResolvedValue(expected);
-
-      const result = await repo.updateSettings('guild-1', settings);
-
-      expect(mockGuild.update).toHaveBeenCalledWith({
-        where: { id: 'guild-1' },
-        data: settings,
-      });
-      expect(result).toEqual(expected);
+    it('should reject when guild does not exist', async () => {
+      await expect(repo.updateSettings('missing', { defaultVolume: 1 })).rejects.toThrow('not found');
     });
   });
 });

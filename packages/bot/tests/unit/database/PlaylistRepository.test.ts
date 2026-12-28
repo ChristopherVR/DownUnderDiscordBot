@@ -1,392 +1,206 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-const mockPlaylistTrack = {
-  findUnique: vi.fn(),
-  create: vi.fn(),
-  delete: vi.fn(),
-  updateMany: vi.fn(),
-  aggregate: vi.fn(),
-  update: vi.fn(),
-};
-
-const mockPlaylist = {
-  create: vi.fn(),
-  findUnique: vi.fn(),
-  findMany: vi.fn(),
-  update: vi.fn(),
-  delete: vi.fn(),
-};
-
-const mockTransaction = vi.fn();
-
-const mockDb = {
-  playlist: mockPlaylist,
-  playlistTrack: mockPlaylistTrack,
-  $transaction: mockTransaction,
-};
-
-vi.mock('../../../src/database/client.js', () => ({
-  getDatabase: () => mockDb,
-}));
-
+import { describe, it, expect } from 'vitest';
+import { GuildRepository } from '../../../src/database/repositories/GuildRepository';
+import { HistoryRepository } from '../../../src/database/repositories/HistoryRepository';
 import { PlaylistRepository } from '../../../src/database/repositories/PlaylistRepository';
+import { useTestDatabase } from '../../helpers/database';
 
 describe('PlaylistRepository', () => {
-  let repo: PlaylistRepository;
+  const { exec } = useTestDatabase();
+  const repo = new PlaylistRepository();
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    repo = new PlaylistRepository();
-  });
+  const track = (title: string) => ({ title, duration: 60, url: `https://example.com/${title}`, platform: 'youtube' });
+
+  /** A playlist holding `titles` in order, and the track ids by title. */
+  const playlistWith = async (titles: string[]) => {
+    const { id } = await repo.create({ userId: 'user-1', name: 'My Playlist' });
+    const ids: Record<string, string> = {};
+    for (const title of titles) ids[title] = (await repo.addTrack(id, track(title))).id;
+    return { id, ids };
+  };
+
+  /** Titles in order; also asserts the positions are 0..n-1 with no gaps. */
+  const order = async (playlistId: string) => {
+    const { tracks } = (await repo.findById(playlistId))!;
+    expect(tracks.map((t) => t.position)).toEqual(tracks.map((_, index) => index));
+    return tracks.map((t) => t.title).join('');
+  };
 
   describe('create', () => {
     it('should create a playlist with required fields', async () => {
-      const input = { userId: 'user-1', name: 'My Playlist' };
-      const expected = {
-        id: 'pl-1',
-        ...input,
+      expect(await repo.create({ userId: 'user-1', name: 'My Playlist' })).toEqual({
+        id: expect.any(String),
+        userId: 'user-1',
+        name: 'My Playlist',
         guildId: null,
         description: null,
         isPublic: false,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      mockPlaylist.create.mockResolvedValue(expected);
-
-      const result = await repo.create(input);
-
-      expect(mockPlaylist.create).toHaveBeenCalledWith({ data: input });
-      expect(result).toEqual(expected);
+        createdAt: expect.any(Date),
+        updatedAt: expect.any(Date),
+      });
     });
 
     it('should create a playlist with all optional fields', async () => {
-      const input = {
-        userId: 'user-1',
-        name: 'My Playlist',
-        guildId: 'guild-1',
-        description: 'A test playlist',
-        isPublic: true,
-      };
-      const expected = { id: 'pl-2', ...input, createdAt: new Date(), updatedAt: new Date() };
-      mockPlaylist.create.mockResolvedValue(expected);
-
-      const result = await repo.create(input);
-
-      expect(mockPlaylist.create).toHaveBeenCalledWith({ data: input });
-      expect(result).toEqual(expected);
+      await new GuildRepository().findOrCreate('guild-1', 'Guild');
+      const input = { userId: 'user-1', name: 'P', guildId: 'guild-1', description: 'A test', isPublic: true };
+      expect(await repo.create(input)).toMatchObject(input);
     });
   });
 
   describe('findById', () => {
-    it('should find a playlist by id with tracks ordered by position', async () => {
-      const expected = {
-        id: 'pl-1',
-        userId: 'user-1',
-        name: 'My Playlist',
-        guildId: null,
-        tracks: [
-          { id: 't-1', position: 0, title: 'Song A' },
-          { id: 't-2', position: 1, title: 'Song B' },
-        ],
-      };
-      mockPlaylist.findUnique.mockResolvedValue(expected);
-
-      const result = await repo.findById('pl-1');
-
-      expect(mockPlaylist.findUnique).toHaveBeenCalledWith({
-        where: { id: 'pl-1' },
-        include: { tracks: { orderBy: { position: 'asc' } } },
-      });
-      expect(result).toEqual(expected);
+    it('should find a playlist with its tracks ordered by position', async () => {
+      const { id, ids } = await playlistWith(['a', 'b', 'c']);
+      await repo.reorderTrack(id, ids.a!, 2);
+      expect((await repo.findById(id))!.tracks.map((t) => t.title)).toEqual(['b', 'c', 'a']);
     });
 
     it('should return null when playlist does not exist', async () => {
-      mockPlaylist.findUnique.mockResolvedValue(null);
-
-      const result = await repo.findById('nonexistent');
-
-      expect(result).toBeNull();
+      expect(await repo.findById('missing')).toBeNull();
     });
   });
 
-  describe('findAll', () => {
-    it('should find all playlists when no userId is provided', async () => {
-      const playlists = [{ id: 'pl-1' }, { id: 'pl-2' }];
-      mockPlaylist.findMany.mockResolvedValue(playlists);
+  describe('findAll and findByGuild', () => {
+    const seed = async () => {
+      const guilds = new GuildRepository();
+      await guilds.findOrCreate('guild-1', 'One');
+      await guilds.findOrCreate('guild-2', 'Two');
+      await repo.create({ name: 'mine', userId: 'user-1', guildId: 'guild-1' });
+      await repo.create({ name: 'private', userId: 'user-2', guildId: 'guild-1' });
+      await repo.create({ name: 'public', userId: 'user-2', guildId: 'guild-1', isPublic: true });
+      await repo.create({ name: 'elsewhere', userId: 'user-1', guildId: 'guild-2' });
+      ['mine', 'private', 'public', 'elsewhere'].forEach((name, index) =>
+        exec(`UPDATE Playlist SET updatedAt = '2026-01-01T00:00:0${index}.000Z' WHERE name = '${name}'`),
+      );
+    };
+    const names = (playlists: { name: string }[]) => playlists.map((p) => p.name);
 
-      const result = await repo.findAll();
-
-      expect(mockPlaylist.findMany).toHaveBeenCalledWith({
-        where: undefined,
-        orderBy: { updatedAt: 'desc' },
-      });
-      expect(result).toEqual(playlists);
+    it('should return everything, most recently updated first, without a userId', async () => {
+      await seed();
+      expect(names(await repo.findAll())).toEqual(['elsewhere', 'public', 'private', 'mine']);
+      expect(names(await repo.findByGuild('guild-1'))).toEqual(['public', 'private', 'mine']);
     });
 
-    it('should filter by userId or public playlists when userId is provided', async () => {
-      const playlists = [{ id: 'pl-1', userId: 'user-1' }];
-      mockPlaylist.findMany.mockResolvedValue(playlists);
-
-      const result = await repo.findAll('user-1');
-
-      expect(mockPlaylist.findMany).toHaveBeenCalledWith({
-        where: { OR: [{ userId: 'user-1' }, { isPublic: true }] },
-        orderBy: { updatedAt: 'desc' },
-      });
-      expect(result).toEqual(playlists);
-    });
-  });
-
-  describe('findByGuild', () => {
-    it('should find playlists by guild without userId filter', async () => {
-      const playlists = [{ id: 'pl-1', guildId: 'guild-1' }];
-      mockPlaylist.findMany.mockResolvedValue(playlists);
-
-      const result = await repo.findByGuild('guild-1');
-
-      expect(mockPlaylist.findMany).toHaveBeenCalledWith({
-        where: { guildId: 'guild-1' },
-        orderBy: { updatedAt: 'desc' },
-      });
-      expect(result).toEqual(playlists);
-    });
-
-    it('should find playlists by guild filtered by userId or public', async () => {
-      const playlists = [{ id: 'pl-1', guildId: 'guild-1', userId: 'user-1' }];
-      mockPlaylist.findMany.mockResolvedValue(playlists);
-
-      const result = await repo.findByGuild('guild-1', 'user-1');
-
-      expect(mockPlaylist.findMany).toHaveBeenCalledWith({
-        where: {
-          guildId: 'guild-1',
-          OR: [{ userId: 'user-1' }, { isPublic: true }],
-        },
-        orderBy: { updatedAt: 'desc' },
-      });
-      expect(result).toEqual(playlists);
+    it("should return the user's own and public playlists with a userId", async () => {
+      await seed();
+      expect(names(await repo.findAll('user-1'))).toEqual(['elsewhere', 'public', 'mine']);
+      expect(names(await repo.findByGuild('guild-1', 'user-1'))).toEqual(['public', 'mine']);
     });
   });
 
   describe('addTrack', () => {
-    it('should add a track at position 0 when playlist is empty', async () => {
-      const trackInput = { title: 'Song A', duration: 200, url: 'https://example.com/a', platform: 'youtube' };
-      const expected = { id: 't-1', playlistId: 'pl-1', position: 0, ...trackInput };
-
-      mockPlaylistTrack.aggregate.mockResolvedValue({ _max: { position: null } });
-      mockPlaylistTrack.create.mockResolvedValue(expected);
-
-      const result = await repo.addTrack('pl-1', trackInput);
-
-      expect(mockPlaylistTrack.aggregate).toHaveBeenCalledWith({
-        where: { playlistId: 'pl-1' },
-        _max: { position: true },
-      });
-      expect(mockPlaylistTrack.create).toHaveBeenCalledWith({
-        data: { playlistId: 'pl-1', position: 0, ...trackInput },
-      });
-      expect(result).toEqual(expected);
-    });
-
-    it('should add a track at the next position when tracks exist', async () => {
-      const trackInput = {
-        title: 'Song B',
-        duration: 180,
-        url: 'https://example.com/b',
-        platform: 'spotify',
-        artist: 'Test Artist',
-      };
-      const expected = { id: 't-2', playlistId: 'pl-1', position: 3, ...trackInput };
-
-      mockPlaylistTrack.aggregate.mockResolvedValue({ _max: { position: 2 } });
-      mockPlaylistTrack.create.mockResolvedValue(expected);
-
-      const result = await repo.addTrack('pl-1', trackInput);
-
-      expect(mockPlaylistTrack.create).toHaveBeenCalledWith({
-        data: { playlistId: 'pl-1', position: 3, ...trackInput },
-      });
-      expect(result).toEqual(expected);
+    it('should append at the next position, starting from 0', async () => {
+      const { id } = await playlistWith([]);
+      expect(await repo.addTrack(id, track('a'))).toMatchObject({ playlistId: id, position: 0, title: 'a' });
+      expect(await repo.addTrack(id, track('b'))).toMatchObject({ position: 1 });
     });
   });
 
   describe('removeTrack', () => {
-    it('should remove a track and decrement positions of subsequent tracks', async () => {
-      const track = { id: 't-2', playlistId: 'pl-1', position: 1 };
-      mockPlaylistTrack.findUnique.mockResolvedValue(track);
-      mockPlaylistTrack.delete.mockResolvedValue(track);
-      mockPlaylistTrack.updateMany.mockResolvedValue({ count: 2 });
-      mockTransaction.mockResolvedValue(undefined);
-
-      await repo.removeTrack('pl-1', 't-2');
-
-      expect(mockPlaylistTrack.findUnique).toHaveBeenCalledWith({ where: { id: 't-2' } });
-      expect(mockPlaylistTrack.delete).toHaveBeenCalledWith({ where: { id: 't-2' } });
-      expect(mockPlaylistTrack.updateMany).toHaveBeenCalledWith({
-        where: { playlistId: 'pl-1', position: { gt: 1 } },
-        data: { position: { decrement: 1 } },
-      });
-      expect(mockTransaction).toHaveBeenCalledTimes(1);
+    it('should remove a track and close the gap', async () => {
+      const { id, ids } = await playlistWith(['a', 'b', 'c', 'd']);
+      await repo.removeTrack(id, ids.b!);
+      expect(await order(id)).toBe('acd');
     });
 
-    it('should do nothing when track does not exist', async () => {
-      mockPlaylistTrack.findUnique.mockResolvedValue(null);
-
-      await repo.removeTrack('pl-1', 'nonexistent');
-
-      expect(mockTransaction).not.toHaveBeenCalled();
+    it('should close the gap in a playlist that was reordered', async () => {
+      const { id, ids } = await playlistWith(['a', 'b', 'c', 'd', 'e']);
+      await repo.reorderTrack(id, ids.a!, 3);
+      await repo.removeTrack(id, ids.b!);
+      expect(await order(id)).toBe('cdae');
     });
 
-    it('should do nothing when track belongs to a different playlist', async () => {
-      const track = { id: 't-2', playlistId: 'pl-other', position: 1 };
-      mockPlaylistTrack.findUnique.mockResolvedValue(track);
-
-      await repo.removeTrack('pl-1', 't-2');
-
-      expect(mockTransaction).not.toHaveBeenCalled();
+    it('should do nothing for a missing track or another playlist', async () => {
+      const { id, ids } = await playlistWith(['a', 'b']);
+      const other = await playlistWith(['x']);
+      await repo.removeTrack(id, 'missing');
+      await repo.removeTrack(other.id, ids.a!);
+      expect(await order(id)).toBe('ab');
+      expect(await order(other.id)).toBe('x');
     });
   });
 
   describe('reorderTrack', () => {
-    it('should do nothing when track does not exist', async () => {
-      mockPlaylistTrack.findUnique.mockResolvedValue(null);
-
-      await repo.reorderTrack('pl-1', 'nonexistent', 2);
-
-      expect(mockTransaction).not.toHaveBeenCalled();
+    it.each([
+      ['a', 3, 'bcdae'],
+      ['a', 4, 'bcdea'],
+      ['e', 0, 'eabcd'],
+      ['d', 1, 'adbce'],
+      ['c', 2, 'abcde'],
+    ])('should move %s to position %i', async (title, position, expected) => {
+      const { id, ids } = await playlistWith(['a', 'b', 'c', 'd', 'e']);
+      await repo.reorderTrack(id, ids[title]!, position);
+      expect(await order(id)).toBe(expected);
     });
 
-    it('should do nothing when track belongs to different playlist', async () => {
-      mockPlaylistTrack.findUnique.mockResolvedValue({ id: 't-1', playlistId: 'pl-other', position: 0 });
-
-      await repo.reorderTrack('pl-1', 't-1', 2);
-
-      expect(mockTransaction).not.toHaveBeenCalled();
+    it('should do nothing for a missing track or another playlist', async () => {
+      const { id, ids } = await playlistWith(['a', 'b']);
+      const other = await playlistWith(['x', 'y']);
+      await repo.reorderTrack(id, 'missing', 1);
+      await repo.reorderTrack(other.id, ids.a!, 1);
+      expect(await order(id)).toBe('ab');
+      expect(await order(other.id)).toBe('xy');
     });
 
-    it('should do nothing when new position equals old position', async () => {
-      mockPlaylistTrack.findUnique.mockResolvedValue({ id: 't-1', playlistId: 'pl-1', position: 2 });
+    it('should not stall or fail other writes made at the same time', async () => {
+      await new GuildRepository().findOrCreate('guild-1', 'Guild');
+      const history = new HistoryRepository();
+      const { id, ids } = await playlistWith(['a', 'b', 'c', 'd', 'e']);
+      const other = await playlistWith(['x', 'y']);
+      const started = Date.now();
 
-      await repo.reorderTrack('pl-1', 't-1', 2);
+      await Promise.all([
+        repo.reorderTrack(id, ids.e!, 0),
+        ...Array.from({ length: 10 }, (_, i) =>
+          history.recordPlay({
+            guildId: 'guild-1',
+            userId: 'u',
+            title: 't',
+            duration: 1,
+            url: `${i}`,
+            platform: 'local',
+          }),
+        ),
+        repo.reorderTrack(other.id, other.ids.y!, 0),
+        repo.findById(id),
+      ]);
 
-      expect(mockTransaction).not.toHaveBeenCalled();
-    });
-
-    it('should move track forward (higher position) and decrement in-between', async () => {
-      mockPlaylistTrack.findUnique.mockResolvedValue({ id: 't-1', playlistId: 'pl-1', position: 1 });
-
-      const mockTx = {
-        playlistTrack: {
-          update: vi.fn().mockResolvedValue({}),
-          updateMany: vi.fn().mockResolvedValue({ count: 2 }),
-        },
-      };
-      mockTransaction.mockImplementation(async (cb: (tx: typeof mockTx) => Promise<void>) => {
-        await cb(mockTx);
-      });
-
-      await repo.reorderTrack('pl-1', 't-1', 3);
-
-      expect(mockTransaction).toHaveBeenCalledWith(expect.any(Function));
-
-      // First call: move track to position -1 (out of the way)
-      expect(mockTx.playlistTrack.update).toHaveBeenCalledWith({
-        where: { id: 't-1' },
-        data: { position: -1 },
-      });
-
-      // Decrement positions between old+1 and new
-      expect(mockTx.playlistTrack.updateMany).toHaveBeenCalledWith({
-        where: {
-          playlistId: 'pl-1',
-          position: { gt: 1, lte: 3 },
-        },
-        data: { position: { decrement: 1 } },
-      });
-
-      // Final call: set track to new position
-      expect(mockTx.playlistTrack.update).toHaveBeenCalledWith({
-        where: { id: 't-1' },
-        data: { position: 3 },
-      });
-    });
-
-    it('should move track backward (lower position) and increment in-between', async () => {
-      mockPlaylistTrack.findUnique.mockResolvedValue({ id: 't-3', playlistId: 'pl-1', position: 4 });
-
-      const mockTx = {
-        playlistTrack: {
-          update: vi.fn().mockResolvedValue({}),
-          updateMany: vi.fn().mockResolvedValue({ count: 2 }),
-        },
-      };
-      mockTransaction.mockImplementation(async (cb: (tx: typeof mockTx) => Promise<void>) => {
-        await cb(mockTx);
-      });
-
-      await repo.reorderTrack('pl-1', 't-3', 1);
-
-      expect(mockTransaction).toHaveBeenCalledWith(expect.any(Function));
-
-      // First call: move track to position -1
-      expect(mockTx.playlistTrack.update).toHaveBeenCalledWith({
-        where: { id: 't-3' },
-        data: { position: -1 },
-      });
-
-      // Increment positions between new and old-1
-      expect(mockTx.playlistTrack.updateMany).toHaveBeenCalledWith({
-        where: {
-          playlistId: 'pl-1',
-          position: { gte: 1, lt: 4 },
-        },
-        data: { position: { increment: 1 } },
-      });
-
-      // Final call: set track to new position
-      expect(mockTx.playlistTrack.update).toHaveBeenCalledWith({
-        where: { id: 't-3' },
-        data: { position: 1 },
-      });
+      // The driver waits up to 5s for a lock, blocking the whole process.
+      expect(Date.now() - started).toBeLessThan(2000);
+      expect(await order(id)).toBe('eabcd');
+      expect(await order(other.id)).toBe('yx');
+      expect(await history.getHistory('guild-1')).toHaveLength(10);
     });
   });
 
   describe('update', () => {
-    it('should update playlist name', async () => {
-      const updated = { id: 'pl-1', name: 'Updated Name', userId: 'user-1' };
-      mockPlaylist.update.mockResolvedValue(updated);
-
-      const result = await repo.update('pl-1', { name: 'Updated Name' });
-
-      expect(mockPlaylist.update).toHaveBeenCalledWith({
-        where: { id: 'pl-1' },
-        data: { name: 'Updated Name' },
+    it('should change the given fields and leave the others', async () => {
+      const { id } = await playlistWith([]);
+      expect(await repo.update(id, { name: 'Renamed' })).toMatchObject({ name: 'Renamed', isPublic: false });
+      expect(await repo.update(id, { name: undefined, description: 'D', isPublic: true })).toMatchObject({
+        name: 'Renamed',
+        description: 'D',
+        isPublic: true,
       });
-      expect(result).toEqual(updated);
     });
 
-    it('should update multiple playlist fields at once', async () => {
-      const data = { name: 'New Name', description: 'New description', isPublic: true };
-      const updated = { id: 'pl-1', userId: 'user-1', ...data };
-      mockPlaylist.update.mockResolvedValue(updated);
-
-      const result = await repo.update('pl-1', data);
-
-      expect(mockPlaylist.update).toHaveBeenCalledWith({
-        where: { id: 'pl-1' },
-        data,
-      });
-      expect(result).toEqual(updated);
+    it('should reject when the playlist does not exist', async () => {
+      await expect(repo.update('missing', { name: 'x' })).rejects.toThrow('not found');
     });
   });
 
   describe('delete', () => {
-    it('should delete a playlist by id', async () => {
-      mockPlaylist.delete.mockResolvedValue({ id: 'pl-1' });
+    it('should delete a playlist and its tracks', async () => {
+      const { id, ids } = await playlistWith(['a']);
+      await repo.delete(id);
+      expect(await repo.findById(id)).toBeNull();
+      // The id is free again only if the cascade removed the track.
+      const other = await playlistWith([]);
+      exec(
+        `INSERT INTO PlaylistTrack (id, playlistId, position, title, duration, url, platform) VALUES ('${ids.a}', '${other.id}', 0, 'a', 1, 'u', 'local')`,
+      );
+    });
 
-      await repo.delete('pl-1');
-
-      expect(mockPlaylist.delete).toHaveBeenCalledWith({ where: { id: 'pl-1' } });
+    it('should reject when the playlist does not exist', async () => {
+      await expect(repo.delete('missing')).rejects.toThrow('not found');
     });
   });
 });

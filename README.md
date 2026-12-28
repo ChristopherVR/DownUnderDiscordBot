@@ -48,7 +48,7 @@ These are [captures of the running dashboard](docs/assets/README.md) with sample
 
 ## Quick start
 
-Install [Node.js 22+](https://nodejs.org/), [pnpm 10](https://pnpm.io/) and [FFmpeg](https://ffmpeg.org/). Create a bot in the [Discord Developer Portal](https://discord.com/developers/applications) and invite it to your server with permission to join and speak in voice channels.
+Install [Node.js 22.18+ or 24.11+](https://nodejs.org/), [pnpm 10](https://pnpm.io/) and [FFmpeg](https://ffmpeg.org/). Create a bot in the [Discord Developer Portal](https://discord.com/developers/applications) and invite it to your server with permission to join and speak in voice channels.
 
 ### 1. Install the workspace
 

@@ -1,5 +1,5 @@
 import { getDatabase } from '../client.js';
-import type { Guild } from '../generated/index.js';
+import type { Guild } from '../models.js';
 
 export class GuildRepository {
   private get db() {
@@ -7,15 +7,14 @@ export class GuildRepository {
   }
 
   async findOrCreate(guildId: string, name: string): Promise<Guild> {
-    return this.db.guild.upsert({
-      where: { id: guildId },
+    return this.db.orm.Guild.upsert({
       create: { id: guildId, name },
       update: { name },
     });
   }
 
   async findById(guildId: string): Promise<Guild | null> {
-    return this.db.guild.findUnique({ where: { id: guildId } });
+    return this.db.orm.Guild.first({ id: guildId });
   }
 
   async updateSettings(
@@ -27,9 +26,8 @@ export class GuildRepository {
       leaveOnEmptyCooldown?: number;
     },
   ): Promise<Guild> {
-    return this.db.guild.update({
-      where: { id: guildId },
-      data: settings,
-    });
+    const guild = await this.db.orm.Guild.where({ id: guildId }).updateFirst(settings);
+    if (!guild) throw new Error(`Guild ${guildId} not found`);
+    return guild;
   }
 }
