@@ -25,6 +25,8 @@ overrides:
   semver: ">=7.8.6 <8.0.0"
   # Prisma's toolchain asks for tar 7, which has no patched release.
   "@mapbox/node-pre-gyp@2.0.3>tar": ">=8.0.2 <9.0.0"
+  # It also asks for glob 14, which has no patched release.
+  "@vercel/nft@1>glob": ">=15.0.14 <16.0.0"
 
 peerDependencyRules:
   allowedVersions:
